@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="de" translate="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bürozettel</title>
 <meta name="description" content="Fristen, Verträge und Haushaltsdoku">
 <meta name="robots" content="noindex">
@@ -103,7 +103,7 @@ const eur=n=>n.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const K={vertrag:['Verträge','Vertrag','M6 3h9l4 4v14H6zM9 12h7M9 16h5'],kosten:['Kosten','Fixkosten','M17 6.5A7 7 0 1 0 17 17.500M4 10.500h9M4 14h8'],geraet:['Auto, Haus','Auto, Gerät oder Haus','M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2'],gesund:['Gesundheit','Impfung oder Vorsorge','M12 20s-8-4.800-8-10.500A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.500C20 15.200 12 20 12 20z']};
 const ic=p=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
 const KAT=['Wohnen','Energie','Versicherung','Internet und Handy','Auto','Abos','Sport und Verein','Sparen','Sonstiges'],EV={1:'pro Monat',3:'pro Quartal',6:'pro Halbjahr',12:'pro Jahr'};
-let db=null,AS=null,V=[],sub='fristen',KZ={wer:{},mehr:[]},M=[],A=[],au='',X=[],P=[{id:'a',name:'Ich',zahlt:true},{id:'b',name:'Meine Frau',zahlt:true}],PE=[],tab='start',F=[],mon=null,bereit=false,tt;
+const AS=BZ.drive;let db=null,V=[],sub='fristen',KZ={wer:{},mehr:[]},M=[],A=[],au='',X=[],P=[{id:'a',name:'Ich',zahlt:true},{id:'b',name:'Meine Frau',zahlt:true}],PE=[],tab='start',F=[],mon=null,bereit=false,tt;
 try{const s=JSON.parse(localStorage.buerozettel||'{}');if(K[s.tab])tab=s.tab;if(Array.isArray(s.F))F=s.F.map(String)}catch{}
 const merke=()=>{try{localStorage.buerozettel=JSON.stringify({tab,F})}catch{}};
 const wer=w=>w==='g'||!w?'Gemeinsam':P.find(p=>p.id===w)?.name||'Ohne Person',leute=()=>[...P.map(p=>[p.id,p.name]),['g','Gemeinsam']];
@@ -200,7 +200,7 @@ function toast(t,undo){if(!t)return;clearTimeout(tt);const b=$('toast');b.innerH
 const roh=({id,typ,...r})=>r;
 const ort=x=>(x.typ==='muell'?'muell/':x.typ?'autos/':x.area?'verlauf/':'eintraege/')+x.id;
 /* Anhänge erst löschen, wenn Rückgängig vorbei ist und nichts mehr darauf zeigt */
-const putz=l=>l?.length&&AS&&setTimeout(()=>{for(const q of l)if(![...X,...V].some(x=>x.files?.some(y=>y.id===q.id))&&!(D.open&&E?.files?.some(y=>y.id===q.id)))AS.delete(q.id).catch(()=>{})},9000);
+const putz=l=>l?.length&&setTimeout(()=>{for(const q of l)if(![...X,...V].some(x=>x.files?.some(y=>y.id===q.id))&&!(D.open&&E?.files?.some(y=>y.id===q.id)))AS.delete(q.id).catch(()=>{})},9000);
 async function sichern(x,text,alt){if(!db||!bereit){toast('Speichern geht gerade nicht.');return false}
   try{await db.doc(ort(x)).set(roh(x));toast(text,alt?()=>sichern(alt,'Zurückgenommen'):null);return true}catch{toast('Das hat nicht geklappt. Bitte noch einmal versuchen.');return false}}
 async function weg(x){try{await db.doc(ort(x)).delete();toast('Gelöscht',()=>sichern(x,'Wieder da'));putz(x.files);return true}catch{toast('Löschen hat nicht geklappt.')}}
@@ -209,7 +209,7 @@ const D=$('dlg');let E=null;
 const opt=(o,v)=>o.map(([k,t])=>`<option value="${esc(k)}" ${String(k)===String(v)?'selected':''}>${esc(t)}</option>`).join('');
 const chips=(n,o,v,t='radio')=>`<div class="ch">${o.map(([k,l])=>`<label><input type="${t}" name="${n}" value="${k}" ${[].concat(v).map(String).includes(String(k))?'checked':''}><span>${esc(l)}</span></label>`).join('')}</div>`;
 function lies(){const f=D.querySelector('form'),d=new FormData(f),o={...E};for(const k of['kind','who','title','provider','amountText','every','cat','date','notice','renew','repeat','note','obj','km','name','plate','ez','start','weeks','kal'])if(d.has(k))o[k]=String(d.get(k)).trim();if(d.has('auto'))o.obj=String(d.get('auto'))||(d.has('obj')?o.obj:'');if(!E.area)o.lead=d.getAll('lead').map(Number);return o}
-const anh=x=>`<div><b style="font-size:15px;font-weight:600">Anhänge</b>${(x.files||[]).map(q=>`<div class="file"><a href="/_blob/${esc(q.id)}" target="_blank" rel="noopener">${esc(q.name)}</a><button type="button" data-f="${esc(q.id)}" aria-label="${esc(q.name)} entfernen">Entfernen</button></div>`).join('')}${AS?'<div><span class="btn up" id="upb"><span>PDF oder Foto anhängen</span><input type="file" id="f-file" accept="application/pdf,image/jpeg,image/png,image/webp" aria-label="PDF oder Foto anhängen"></span></div>':'<p class="soft">PDFs und Fotos kommen bald über Google Drive.</p>'}</div>`;
+const anh=x=>`<div><b style="display:block;font-size:15px;font-weight:600">Anhänge</b>${(x.files||[]).map(q=>`<div class="file"><a href="${esc(AS.link(q.id))}" target="_blank" rel="noopener">${esc(q.name)}</a><button type="button" data-f="${esc(q.id)}" aria-label="${esc(q.name)} entfernen">Entfernen</button></div>`).join('')}${AS.bereit()?`<div><span class="btn up" id="upb"><span>PDF oder Foto anhängen</span><input type="file" id="f-file" accept="application/pdf,image/*" aria-label="PDF oder Foto anhängen"></span></div><p class="soft" style="margin-top:8px">Kommt in das Google Drive von ${esc(AS.mail)}.</p>`:'<button type="button" class="btn" data-a="gd" style="margin-top:8px">Google Drive verbinden</button><p class="soft" style="margin-top:8px">Zum Anhängen von PDFs und Fotos. Google fragt etwa jede Stunde neu.</p>'}</div>`;
 const objs=()=>`<datalist id="objl">${[...new Set([...X,...V].map(q=>q.obj).filter(o=>o&&!auto(o)))].map(q=>`<option value="${esc(q)}">`).join('')}</datalist>`;
 const VOR={geraet:['Ölwechsel','Bremsscheiben und Beläge','Bremsflüssigkeit','Inspektion','TÜV','Reifenwechsel','Batterie','Zündkerzen','Klimaservice','Reparatur'],gesund:['Hausarzt','Zahnarzt','Hautarzt','Augenarzt','Blutbild','Impfung','Vorsorge','Physiotherapie']};
 const autos=x=>A.filter(a=>!a.weg||auto(x.obj)?.id===a.id).map(a=>[a.id,a.name]);
@@ -235,11 +235,23 @@ function vform(x){E=x;const alt=V.find(q=>q.id===x.id),g=x.area==='geraet';
 const vneu=()=>({...au0(),id:'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),area:tab,who:F.length===1?F[0]:tab==='gesund'?P[0].id:'g',date:iso(heute())});
 const wieder=x=>x.typ==='muell'?(x.id?meform(x):mform()):x.typ?aform(x):x.area?vform(x):form(x);let HOCH=[];
 D.addEventListener('close',()=>{putz(HOCH);HOCH=[]});
+/* Ablage in Drive: Unterordner nach Bereich, Kennzeichen bleibt auch nach Umbenennen gleich */
+function ablage(o,q){const k=o.area||o.kind,t=String(o.title||'').trim(),a=k==='geraet'?auto(o.obj):null,g=String(o.obj||t||'').trim();
+  const pfad=k==='vertrag'?[['vertrag','Verträge'],['v-'+o.id,t||'Ohne Namen']]:k==='kosten'?[['kosten','Kosten']]:k==='gesund'?[['gesund','Gesundheit'],['p-'+(o.who||'g'),wer(o.who)]]:a?[['autos','Autos'],['a-'+a.id,a.name]]:[['haus','Haus und Geräte'],...(g?[['h-'+g.toLowerCase().replace(/[^a-z0-9äöüß]+/g,'-').slice(0,40),g]]:[])];
+  const e=/\.[a-z0-9]{2,5}$/i.exec(q.name)?.[0]||(q.type==='application/pdf'?'.pdf':''),n=(t||q.name.slice(0,q.name.length-e.length)).replace(/[\\/:*?"<>|]+/g,' ').trim().slice(0,80);
+  return{pfad,name:`${o.area&&pd(o.date)?o.date:iso(heute())} ${n}${e.toLowerCase()}`}}
+const GF={'neu-verbinden':'Die Verbindung zu Google Drive ist abgelaufen. Verbinde sie neu und wähle die Datei noch einmal.','kein-zugriff':'Google Drive hat den Zugriff nicht erlaubt. Verbinde es noch einmal und setze dabei den Haken bei Google Drive.','api-aus':'Die Google Drive API ist in Google Cloud noch nicht aktiviert.','voll':'Der Speicherplatz in diesem Google Drive ist voll.','netz':'Keine Verbindung. Prüfe dein Netz und versuche es noch einmal.'};
+const gfehler=e=>{const c=String(e?.code||e?.message||e);return GF[c]||(/popup-closed|cancelled-popup|user-cancelled/.test(c)?'Die Verbindung wurde abgebrochen.':/popup-blocked/.test(c)?'Dein Browser hat das Google-Fenster blockiert. Erlaube es und versuche es noch einmal.':/network/.test(c)?GF.netz:'Das hat nicht geklappt. Bitte noch einmal versuchen. ('+c.replace('auth/','').slice(0,50)+')')};
+/* Wer sich später zum ersten Mal anmeldet, bekommt ältere Anhänge nachträglich freigegeben */
+async function nachteilen(){for(const x of[...X,...V]){if(!x.files?.some(AS.fehlt)||(D.open&&E?.id===x.id))continue;const l=[];for(const q of x.files)l.push(AS.fehlt(q)?{...q,fuer:await AS.teilen(q)}:q);const jetzt=[...X,...V].find(y=>y.id===x.id);if(jetzt&&JSON.stringify(jetzt.files)===JSON.stringify(x.files)&&JSON.stringify(l)!==JSON.stringify(x.files))await sichern({...jetzt,files:l},'')}}
+async function driveAn(anderes){const id=E?.id,b=[...D.querySelectorAll('[data-a=gd],[data-a=gdw]')];b.forEach(q=>q.disabled=true);let f='';
+  try{await AS.verbinden(anderes);setTimeout(()=>nachteilen().catch(()=>{}),500)}catch(e){f=gfehler(e)}
+  if(!D.open||E?.id!==id)return f&&toast(f);if(id)wieder(lies());else if($('nf')){if($('nf'))lp();einst()}const p=$('ferr');if(p&&f){p.textContent=f;p.scrollIntoView({block:'center'})}}
 async function hoch(q){const id=E.id,er=t=>{const p=$('ferr');if(p)p.textContent=t};if(!q)return;
   if(q.size>32*1024*1024)return er('Die Datei ist zu groß. Möglich sind höchstens 32 MB.');
   $('upb').firstElementChild.textContent='Wird hochgeladen …';$('f-file').disabled=true;const p=D.querySelector('.btn.p');p.disabled=true;
-  try{const a=await AS.upload(q,q.type?undefined:{type:'application/pdf'}),n={id:a.id,name:q.name.slice(0,120)};HOCH.push(n);if(!D.open||E.id!==id)return putz([n]);const o=lies();o.files=[...(o.files||[]),n];wieder(o)}
-  catch(e){if(!D.open||E?.id!==id)return;wieder(lies());er(e?.code==='unsupported_type'?'Dieses Dateiformat geht hier nicht. Möglich sind PDF, JPG, PNG und WebP.':e?.code==='quota_or_state'?'Der Speicher für Anhänge ist voll.':'Hochladen hat nicht geklappt. Bitte noch einmal versuchen.')}}
+  try{const n=await AS.upload(q,ablage(lies(),q));HOCH.push(n);if(!D.open||E.id!==id)return putz([n]);const o=lies();o.files=[...(o.files||[]),n];wieder(o)}
+  catch(e){if(!D.open||E?.id!==id)return;wieder(lies());er(gfehler(e));$('ferr')?.scrollIntoView({block:'center'})}}
 function form(x){E=x;const v=x.kind==='vertrag',k=x.kind==='kosten',alt=X.find(q=>q.id===x.id),f=alt&&naechste(alt),geld=v||k;
   D.innerHTML=`<form id="ef" novalidate><h2>${alt?esc(alt.title):'Neuer Eintrag'}</h2>
   ${f?`<div class="info"><b>${f.was}: ${fd(f.d)}</b> (${wann(tage(f.d))})${v&&f.end>f.d?`<br>Laufzeit bis ${fd(f.end)}. Die Kündigung muss bis dahin beim Anbieter angekommen sein, schick sie also ein paar Tage früher.`.replace('bis dahin',`bis ${fd(f.d)}`):''}</div><div class="row">${v&&!alt.cancelled&&+alt.renew?'<button type="button" class="btn" data-a="kuend">Ist gekündigt</button>':''}${x.kind==='geraet'||x.kind==='gesund'?'<button type="button" class="btn" data-a="done">Erledigt</button>':''}<button type="button" class="btn" data-a="kal">In den Kalender</button></div><div id="kal" class="info" hidden></div>`:''}
@@ -312,6 +324,7 @@ const x=[...X,...V,...A,...M].find(q=>q.id===E?.id);
     $('kal').innerHTML=`<p>${kVon(x)==='-'?'Dieser Eintrag ist auf „nicht übertragen“ gestellt.':'Gehört in den Kalender <b>'+esc(kVon(x))+'</b>.'}</p>${DL?'<button type="button" class="btn" data-a="ics">Kalenderdatei mit allen Erinnerungen</button><br>':''}<a target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=${q(f.was+': '+x.title)}&amp;dates=${t(f.d)}/${t(addD(f.d,1))}">Nur den Termin in Google Kalender öffnen</a>`}
   if(a==='ics')speichern(x.title,fristEv([x]));
   if(a==='kzu')return kzu();
+  if(a==='gd')return driveAn(false);if(a==='gdw')return driveAn(true);
   if(a==='kdlg')return kdlg();
   if(a==='kart'){KA=e.target.closest('[data-k]').dataset.k;return kdlg()}
   if(a==='kics'){const g=gruppen()[+e.target.closest('[data-i]').dataset.i];if(g)speichern(g.n,[...fristEv(g.x),...(g.mu?muellEv():[])])}
@@ -350,6 +363,7 @@ function einst(){E=null;const l=X.flatMap(erinn).sort((p,q)=>p.d-q.d).slice(0,3)
   D.innerHTML=`<form id="nf"><h2>Einstellungen</h2><div><h3>Personen</h3>${PE.map((p,i)=>{const n=anz(p.id);return`<div class="push" data-p><label>Name<input type="text" id="p-${i}" maxlength="20" value="${esc(p.name)}"></label><div class="row" style="align-items:center;margin-top:8px"><div class="ch" style="margin:0"><label><input type="checkbox" id="pz-${i}" ${p.zahlt?'checked':''}><span>Zahlt Gemeinsames mit</span></label></div>${n?`<span class="soft">${n===1?'1 Eintrag':n+' Einträge'}</span>`:PE.length>1?`<button type="button" class="btn d" data-pw="${i}">Entfernen</button>`:''}</div></div>`}).join('')}<button type="button" class="btn" data-a="pneu" style="margin-top:12px">+ Person</button><p class="soft" style="margin-top:8px">Entfernen geht nur bei Personen ohne Einträge.</p><p class="err" id="ferr" role="alert"></p></div>
   <div><h3>Eure nächsten Erinnerungen</h3><p class="soft">Vorschau. Die App verschickt selbst nichts, übertrage die Fristen dafür in den Kalender.</p>${l.map(o=>`<div class="push"><b>${esc(satz(o))}</b><span class="soft">${fd(o.d)} · ${esc(wer(o.x.who))}</span></div>`).join('')||'<p>Keine geplant.</p>'}</div>
   <div class="row">${DL?'<button type="button" class="btn" data-a="kdlg">In verschiedene Kalender übertragen</button>':''}${[...X,...V,...A,...M].some(x=>x.sample)?'<button type="button" class="btn d" data-a="bsp">Beispiele entfernen</button>':''}</div>
+  <div><h3>Google Drive für Anhänge</h3><p class="soft">${AS.bereit()?'Verbunden mit '+esc(AS.mail):'Gerade nicht verbunden. Das Konto darf ein anderes sein als das deiner Anmeldung.'}</p><div class="row" style="margin-top:8px">${AS.bereit()?'<button type="button" class="btn" data-a="gdw">Anderes Konto</button>':'<button type="button" class="btn" data-a="gd">Verbinden</button><button type="button" class="btn" data-a="gdw">Mit anderem Konto</button>'}</div></div>
   <div><h3>Konto</h3><p class="soft">Angemeldet als ${esc(BZ.mail)}</p><div class="row" style="margin-top:8px">${BZ.installierbar?'<button type="button" class="btn" data-a="inst">App installieren</button>':''}<button type="button" class="btn" data-a="ab">Abmelden</button></div></div>
   <div class="row"><button type="button" class="btn" data-a="zu">Schließen</button><button class="btn p">Speichern</button></div></form>`;if(!D.open)D.showModal()}
 /* ---------- Bedienung ---------- */
@@ -367,7 +381,6 @@ const start=s=>{if(s?.e?.id)wieder(s.e)};
   const fehl=t=>{if(!bereit)$('liste').innerHTML=`<div class="empty"><h2>Einträge nicht erreichbar</h2><p class="soft">${t}</p></div>`};
   const uhr=setTimeout(()=>fehl('Das dauert ungewöhnlich lange. Prüfe deine Verbindung und öffne die Seite neu.'),10000);
   window.BZ?.use('downloads').then(d=>DL=d).catch(()=>{});
-  window.BZ?.use('assets').then(d=>AS=d).catch(()=>{});
   try{db=await window.BZ?.use('db')}catch{}
   if(!db){clearTimeout(uhr);return fehl('Bitte öffne die Seite neu.')}
   db.doc('einstellungen/namen').onSnapshot(s=>{if(s.exists){const d=s.data();P=Array.isArray(d.liste)&&d.liste.length?d.liste.map(p=>({id:String(p.id),name:String(p.name),zahlt:!!p.zahlt})):[{id:'a',name:String(d.a||'Ich'),zahlt:true},{id:'b',name:String(d.b||'Meine Frau'),zahlt:true}];zeig()}},()=>{});

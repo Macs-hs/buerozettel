@@ -1,7 +1,7 @@
-/* Verbindung zu Firebase: Anmeldung und Daten. Die App selbst steht in index.html. */
+/* Verbindung zu Firebase (Anmeldung und Daten) und zu Google Drive (Anhänge). Die App selbst steht in index.html. */
 window.BZ = (() => {
   const FB = 'https://www.gstatic.com/firebasejs/13.5.1/', BASE = ['haushalte', 'unser'];
-  let fs, au, store, auth, user = null, fertig, gesperrt = false, install = null;
+  let fs, au, ap, store, auth, user = null, fertig, gesperrt = false, install = null;
   const da = new Promise(r => fertig = r);
   const merk = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v) } catch { return null } };
 
@@ -40,7 +40,7 @@ window.BZ = (() => {
     }
   }
   async function start() {
-    const [app, a, f] = await laden(); au = a; fs = f;
+    const [app, a, f] = await laden(); ap = app; au = a; fs = f;
     const A = app.initializeApp(window.BZ_CONFIG);
     /* Kopie im Gerät, damit die Fristen auch ohne Netz zu lesen sind */
     try { store = fs.initializeFirestore(A, { ignoreUndefinedProperties: true, localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }) }
@@ -91,9 +91,79 @@ window.BZ = (() => {
     a.href = u; a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
   } };
 
+  /* ---------- Google Drive ----------
+     Das Drive-Konto darf ein anderes sein als das der Anmeldung. Darum läuft die Erlaubnis über eine zweite,
+     kurzlebige Anmeldung, die die eigentliche nicht berührt. Sie gilt etwa eine Stunde und nur in diesem Fenster. */
+  const API = 'https://www.googleapis.com/', ORDNER = 'application/vnd.google-apps.folder', RECHT = 'https://www.googleapis.com/auth/drive.file';
+  const sitz = v => { try { return v === undefined ? JSON.parse(sessionStorage.getItem('bz-drive')) : v ? sessionStorage.setItem('bz-drive', JSON.stringify(v)) : sessionStorage.removeItem('bz-drive') } catch { return null } };
+  let pass = sitz() || null, zweit = null, ordner = new Map(), konten = [];
+  const fehler = (code, message = '') => Object.assign(new Error(message || code), { code });
+  const bereit = () => !!pass && pass.bis > Date.now();
+  const trennen = () => { pass = null; ordner.clear(); sitz(null) };
+  async function verbinden(anderes) {
+    zweit ||= au.initializeAuth(ap.initializeApp(window.BZ_CONFIG, 'drive'), { persistence: au.inMemoryPersistence, popupRedirectResolver: au.browserPopupRedirectResolver });
+    zweit.languageCode = 'de';
+    const p = new au.GoogleAuthProvider(), mail = merk('bz-drive-mail'); p.addScope(RECHT);
+    p.setCustomParameters(mail && !anderes ? { login_hint: mail } : { prompt: 'select_account' });
+    const e = await au.signInWithPopup(zweit, p), t = au.GoogleAuthProvider.credentialFromResult(e)?.accessToken;
+    if (!t) throw fehler('kein-zugriff');
+    trennen(); pass = { t, mail: e.user.email || '', bis: Date.now() + 55 * 60000 }; sitz(pass); merk('bz-drive-mail', pass.mail);
+    au.signOut(zweit).catch(() => { });
+  }
+  async function ruf(url, o = {}) {
+    if (!bereit()) throw fehler('neu-verbinden');
+    let a; try { a = await fetch(url.startsWith('http') ? url : API + url, { ...o, headers: { Authorization: 'Bearer ' + pass.t, ...o.headers } }) } catch { throw fehler('netz') }
+    if (a.ok) return a;
+    const j = await a.json().catch(() => null), g = JSON.stringify(j?.error || '');
+    if (a.status === 401) { trennen(); throw fehler('neu-verbinden') }
+    if (/accessNotConfigured|SERVICE_DISABLED/.test(g)) throw fehler('api-aus');
+    if (/insufficientPermissions|insufficient authentication scopes|SCOPE_INSUFFICIENT/i.test(g)) { trennen(); throw fehler('kein-zugriff') }
+    if (/storageQuotaExceeded/.test(g)) throw fehler('voll');
+    throw fehler('drive-' + a.status, j?.error?.message);
+  }
+  const json = d => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
+  /* Ordner werden an einem unsichtbaren Kennzeichen erkannt, nicht am Namen: Umbenennen und Verschieben in Drive schadet nicht */
+  async function ordnerId([key, name], eltern) {
+    if (ordner.has(key)) return ordner.get(key);
+    const q = `mimeType='${ORDNER}' and trashed=false and 'me' in owners and appProperties has { key='bz' and value='${key.replace(/[\\']/g, '')}' }`;
+    const l = (await (await ruf('drive/v3/files?' + new URLSearchParams({ q, fields: 'files(id)', orderBy: 'createdTime', pageSize: '1' }))).json()).files;
+    const id = l?.[0]?.id || (await (await ruf('drive/v3/files?fields=id', json({ name, mimeType: ORDNER, appProperties: { bz: key }, ...(eltern && { parents: [eltern] }) }))).json()).id;
+    ordner.set(key, id); return id;
+  }
+  /* pfad: [[Kennzeichen, Name], ...] unterhalb von „Bürozettel“ */
+  async function hochladen(datei, { name, pfad: weg }) {
+    const los = async () => {
+      let e = null; for (const o of [['wurzel', 'Bürozettel'], ...weg]) e = await ordnerId(o, e);
+      const art = datei.type || 'application/pdf';
+      const a = await ruf('upload/drive/v3/files?uploadType=resumable&fields=id', { ...json({ name, parents: [e] }), headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': art } });
+      const ziel = a.headers.get('Location'); if (!ziel) throw fehler('drive-ziel');
+      return (await (await ruf(ziel, { method: 'PUT', headers: { 'Content-Type': art }, body: datei })).json()).id;
+    };
+    let id; try { id = await los() } catch (e) { if (e.code !== 'drive-404') throw e; ordner.clear(); id = await los() }
+    const f = { id, name, von: pass.mail, fuer: [] }; f.fuer = await teilen(f); return f;
+  }
+  /* Für alle freigeben, die sich in der App angemeldet haben. Ergebnis: wer die Datei öffnen kann */
+  async function teilen(f) {
+    const da = [...(f.fuer || [])];
+    for (const m of konten) if (m !== f.von && !da.includes(m)) try { await ruf(`drive/v3/files/${encodeURIComponent(f.id)}/permissions?sendNotificationEmail=false`, json({ type: 'user', role: 'reader', emailAddress: m })); da.push(m) } catch { }
+    return da;
+  }
+  const fehlt = f => f.von && bereit() && f.von === pass.mail && konten.some(m => m !== f.von && !f.fuer?.includes(m));
+  const drive = {
+    bereit, verbinden, trennen, teilen, fehlt, upload: hochladen, get mail() { return pass?.mail || '' },
+    /* In den Papierkorb, nicht endgültig */
+    delete: id => ruf('drive/v3/files/' + encodeURIComponent(id), { ...json({ trashed: true }), method: 'PATCH' }),
+    link: id => `https://drive.google.com/file/d/${encodeURIComponent(id)}/view` + (user?.email ? '?authuser=' + encodeURIComponent(user.email) : '')
+  };
+  /* Wer die App nutzen darf, trägt sich hier selbst ein, damit Anhänge für alle freigegeben werden können */
+  da.then(() => { let da = false; db.collection('konten').onSnapshot(s => {
+    konten = [...new Set(s.docs.map(d => String(d.data().mail || '')).filter(Boolean))];
+    if (!da && !s.metadata.fromCache && user?.email) { da = true; if (!konten.includes(user.email)) db.doc('konten/' + user.uid).set({ mail: user.email }).catch(() => { }) }
+  }, () => { }) });
+
   /* ---------- Abmelden und Installieren ---------- */
   async function abmelden() {
-    gesperrt = true; await au.signOut(auth);
+    gesperrt = true; trennen(); await au.signOut(auth);
     try { await fs.terminate(store); await fs.clearIndexedDbPersistence(store) } catch { }
     location.reload();
   }
@@ -103,7 +173,7 @@ window.BZ = (() => {
   document.body.append(box); tor('Einen Moment …'); start();
   return {
     use: async n => { if (n === 'db') { await da; return db } return n === 'downloads' ? downloads : null },
-    abmelden, get mail() { return user?.email || '' }, get installierbar() { return !!install },
+    drive, abmelden, get mail() { return user?.email || '' }, get installierbar() { return !!install },
     installieren: async () => { const i = install; install = null; await i?.prompt() }
   };
 })();
