@@ -11,7 +11,7 @@ Private Haushalts-App für Fristen, Verträge, Fixkosten, Autos, Gesundheit und 
 
 Anhänge liegen im Google Drive der Person, die sie hochlädt. Die App sieht dort nur Dateien, die sie selbst angelegt hat.
 
-Fristen überträgt die App in Google Kalender, solange sie offen und verbunden ist. Sie ändert dort nur Termine, die sie selbst angelegt hat.
+Fristen überträgt die App in Google Kalender, solange sie offen und verbunden ist. Sie ändert dort nur Termine, die sie selbst angelegt hat. Monatliche und vierwöchentliche Abbuchungen bleiben in der App, außer beim Eintrag ist ausdrücklich ein Kalender gewählt.
 
 ## Import
 
