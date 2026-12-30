@@ -32,13 +32,15 @@ Einstellungen → Daten importieren. Der Text ist JSON, alle Listen sind freiwil
 }
 ```
 
-- `every`: 1, 3, 6 oder 12 Monate, 28 bedeutet alle 4 Wochen (28 Tage). `notice`: 0m, 2w, 4w, 1m, 6w, 2m, 3m, 6m. `renew`: 0, 1, 3, 6, 12, 24 Monate. `repeat`: 0, 1, 3, 6, 12, 24, 36, 60, 120 Monate. `lead`: 60, 30, 14, 3 Tage.
+- `every`: 1, 3, 6 oder 12 Monate, 28 bedeutet alle 4 Wochen (28 Tage). `notice`: 0m, 2w, 4w, 1m, 6w, 2m, 3m, 6m. `renew`: 0, 1, 3, 6, 12, 24 Monate. `repeat`: 0, 1, 3, 6, 12, 24, 36, 48, 60, 120 Monate. `lead`: 60, 30, 14, 3 Tage.
 - `date` ist bei Verträgen das Laufzeitende, bei Kosten die nächste Abbuchung. Verträge können die nächste Abbuchung zusätzlich in `pay` haben.
 - `cat`: Wohnen, Energie, Versicherung, Internet und Handy, Auto, Abos, Sport und Verein, Kontoführung, Sparen, Sonstiges.
 - `area` im Verlauf: geraet oder gesund.
+- Tonnen mit `"still": true` stehen nur in der App, ohne Erinnerung am Vorabend.
+- Einträge können in `link` die Adresse des Kundenbereichs haben.
 - Autos und alle Einträge können `note` haben. Mit `"vorschlag": true` ist eine Zeile in der Vorschau erst einmal nicht angehakt.
 - Einträge im `verlauf` mit `"akte": true` sind dauerhafte Infos und brauchen kein Datum, nur `title` und `note`.
 
 ## Export
 
-Einstellungen → Daten exportieren. „Sicherung“ ist eine JSON-Datei mit allen Daten (`"sicherung"`), die sich über den Import wieder einlesen lässt: Es wird nur angelegt, was fehlt. „Tabelle“ ist eine CSV-Datei für Excel. Anhänge bleiben in Google Drive und stehen als Link darin.
+Einstellungen → Import und Export. „Sicherung“ ist eine JSON-Datei mit allen Daten, die sich über den Import wieder einlesen lässt: Es wird nur angelegt, was fehlt. PDF und Excel baut `export.js` im Browser. Für PDF liegen in `lib/` jsPDF und jsPDF-AutoTable (MIT-Lizenz). Anhänge bleiben in Google Drive.
