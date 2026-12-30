@@ -94,6 +94,10 @@ function naechste(x){
     return null}
   if(x.kind==='kosten'){for(let k=0;k<1200;k++){const e=addM(d,k*(+x.every||1));if(e>=h)return{d:e,was:'Abbuchung'}}return null}
   return{d,was:x.kind==='gesund'?'Termin fällig':'Fällig'}}
+/* Verträge haben neben der Kündigung auf Wunsch einen zweiten Termin: die nächste Abbuchung. Nach dem Vertragsende keine mehr */
+function abbuchung(x){const d=pd(x.pay);if(x.kind!=='vertrag'||!d||!(+x.amount>0)||!aktiv(x))return null;const h=heute(),ende=x.date&&(x.cancelled||!+x.renew)?pd(x.date):null;
+  for(let k=0;k<1200;k++){const e=addM(d,k*(+x.every||1));if(e>=h)return ende&&e>ende?null:{d:e,was:'Abbuchung',pay:true}}return null}
+const termine=x=>[naechste(x),abbuchung(x)].filter(Boolean),vorlauf=(x,f)=>f.pay?[3]:x.lead||[];
 const aktiv=x=>!x.done&&!(x.kind==='geraet'&&auto(x.obj)?.weg)&&!(x.kind==='vertrag'&&x.date&&(x.cancelled||!+x.renew)&&pd(x.date)<heute());
 const monat=x=>aktiv(x)&&+x.amount>0?x.amount/(+x.every||1):0;
 const farbe=n=>n<=30?'r':n<=92?'y':'g';
@@ -109,7 +113,7 @@ const merke=()=>{try{localStorage.buerozettel=JSON.stringify({tab,F})}catch{}};
 const wer=w=>w==='g'||!w?'Gemeinsam':P.find(p=>p.id===w)?.name||'Ohne Person',leute=()=>[...P.map(p=>[p.id,p.name]),['g','Gemeinsam']];
 /* ---------- Anzeige ---------- */
 const bild=(k,x)=>k==='geraet'&&!auto(x.obj)?'M4 11l8-7 8 7v9H4zM10 20v-6h4v6':K[k]?.[2]||'';
-const zeile=(x,geld)=>{const f=naechste(x),n=f?tage(f.d):null;
+const zeile=(x,geld,f=naechste(x))=>{const n=f?tage(f.d):null;
   const unter=[wer(x.who),oname(x.obj),x.provider,geld?x.cat:f?f.was:x.done?'Erledigt':x.kind==='vertrag'?(x.date?'Beendet':'Ohne Laufzeitende'):''].filter(Boolean).join(' · ');
   const e=geld?`<b>${eur(monat(x))}</b><small>${+x.every>1?eur(+x.amount)+' '+EV[x.every]:'pro Monat'}</small>`:f?`<b>${wann(n)}</b><small>${fd(f.d)}</small>`:'';
   return`<button class="li ${f&&!geld?farbe(n):''}" data-id="${esc(x.id)}"><i>${ic(bild(x.kind,x))}</i><span class="m"><b>${esc(x.title)}</b><small>${esc(unter)}</small></span><span class="e">${e}</span></button>`};
@@ -171,7 +175,7 @@ function zeig(){
   $('fil').setAttribute('aria-label',ag?'Nach Auto filtern':'Nach Person filtern');
   $('fil').innerHTML=ag?[['','Alle'],...[...A].sort((p,q)=>!!p.weg-!!q.weg||p.name.localeCompare(q.name,'de')).map(a=>[a.id,a.name]),['h','Haus, Geräte']].map(([w,t])=>`<button data-u="${esc(w)}" aria-pressed="${au===w}">${esc(t)}</button>`).join('')+'<button data-neu>+ Auto</button>':[['','Alle'],...leute()].map(([w,t])=>`<button data-w="${esc(w)}" aria-pressed="${w?F.includes(w):!F.length}">${esc(t)}</button>`).join('');
   $('tabs').innerHTML=[['start','Übersicht','M5 5h14v15H5zM5 10h14M9 3v4M15 3v4'],...Object.entries(K).map(([k,v])=>[k,v[0],v[2]])].map(([k,t,p])=>`<button data-t="${k}" ${k===tab?'aria-current="page"':''}>${ic(p)}${t}</button>`).join('');
-  const mit=fil.map(x=>({x,f:naechste(x)})).filter(o=>o.f).sort((p,q)=>p.f.d-q.f.d);
+  const mit=fil.flatMap(x=>termine(x).map(f=>({x,f}))).sort((p,q)=>p.f.d-q.f.d);
   $('jahr').hidden=tab!=='start';$('neu').textContent=doku()&&sub==='verlauf'?'+ Doku':'+ Eintrag';
   if(tab==='start'){const h=heute();$('jahr').innerHTML=Array.from({length:12},(_,i)=>{const d=new Date(h.getFullYear(),h.getMonth()+i,1),k=iso(d).slice(0,7),l=mit.filter(o=>iso(o.f.d).slice(0,7)===k);
     return`<button data-m="${k}" class="${l.length?farbe(tage(l[0].f.d)):'leer'}" aria-pressed="${mon===k}" aria-label="${d.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}: ${l.length} Einträge"><b>${d.toLocaleDateString('de-DE',{month:'short'}).replace('.','').slice(0,3)}</b><span>${l.length||'–'}</span></button>`}).join('')}
@@ -182,8 +186,8 @@ function zeig(){
   if(seg&&sub==='verlauf')o=verlauf();
   else if(!X.length)o=(tab==='start'?kalZeile()+muellkarte():'')+`<div class="empty"><h2>Noch nichts eingetragen</h2><p class="soft">Fang mit dem an, was euch zuletzt durchgerutscht ist, zum Beispiel der TÜV oder ein Handyvertrag.</p></div>`;
   else if(tab==='start'){
-    if(mon){const l=mit.filter(q=>iso(q.f.d).slice(0,7)===mon);o=block(pd(mon+'-01').toLocaleDateString('de-DE',{month:'long',year:'numeric'}),l.map(q=>zeile(q.x)))||'<div class="empty"><p>In diesem Monat steht nichts an.</p></div>';o+='<button class="btn" id="allem">Alle Monate zeigen</button>'}
-    else{const g=(a,b)=>mit.filter(q=>{const n=tage(q.f.d);return n>=a&&n<=b}).map(q=>zeile(q.x)),s=fil.reduce((t,x)=>t+monat(x),0);
+    if(mon){const l=mit.filter(q=>iso(q.f.d).slice(0,7)===mon);o=block(pd(mon+'-01').toLocaleDateString('de-DE',{month:'long',year:'numeric'}),l.map(q=>zeile(q.x,0,q.f)))||'<div class="empty"><p>In diesem Monat steht nichts an.</p></div>';o+='<button class="btn" id="allem">Alle Monate zeigen</button>'}
+    else{const g=(a,b)=>mit.filter(q=>{const n=tage(q.f.d);return n>=a&&n<=b}).map(q=>zeile(q.x,0,q.f)),s=fil.reduce((t,x)=>t+monat(x),0);
       o=kalZeile()+muellkarte()+(block('Überfällig',g(-1e9,-1))+block('In den nächsten 30 Tagen',g(0,30))+block('In den nächsten 3 Monaten',g(31,92))+block('Hat noch Zeit',g(93,1e9))||'<div class="empty"><p>Für diese Auswahl steht nichts an.</p></div>');
       o+=`<button class="li" id="zuk"><i>${ic(K.kosten[2])}</i><span class="m"><b>Fixkosten im Monat</b><small>Jahresbeiträge anteilig</small></span><span class="e"><b>${eur(s)}</b></span></button>`}
   }else if(tab==='kosten'){
@@ -208,7 +212,7 @@ async function weg(x){try{await db.doc(ort(x)).delete();toast('Gelöscht',()=>si
 const D=$('dlg');let E=null;
 const opt=(o,v)=>o.map(([k,t])=>`<option value="${esc(k)}" ${String(k)===String(v)?'selected':''}>${esc(t)}</option>`).join('');
 const chips=(n,o,v,t='radio')=>`<div class="ch">${o.map(([k,l])=>`<label><input type="${t}" name="${n}" value="${k}" ${[].concat(v).map(String).includes(String(k))?'checked':''}><span>${esc(l)}</span></label>`).join('')}</div>`;
-function lies(){const f=D.querySelector('form'),d=new FormData(f),o={...E};for(const k of['kind','who','title','provider','amountText','every','cat','date','notice','renew','repeat','note','obj','km','name','plate','ez','start','weeks','kal'])if(d.has(k))o[k]=String(d.get(k)).trim();if(d.has('auto'))o.obj=String(d.get('auto'))||(d.has('obj')?o.obj:'');if(!E.area)o.lead=d.getAll('lead').map(Number);return o}
+function lies(){const f=D.querySelector('form'),d=new FormData(f),o={...E};for(const k of['kind','who','title','provider','amountText','every','cat','date','notice','renew','repeat','note','obj','km','name','plate','ez','start','weeks','kal','pay'])if(d.has(k))o[k]=String(d.get(k)).trim();if(d.has('auto'))o.obj=String(d.get('auto'))||(d.has('obj')?o.obj:'');if(!E.area)o.lead=d.getAll('lead').map(Number);return o}
 const anh=x=>`<div><b style="display:block;font-size:15px;font-weight:600">Anhänge</b>${(x.files||[]).map(q=>`<div class="file"><a href="${esc(AS.link(q.id))}" target="_blank" rel="noopener">${esc(q.name)}</a><button type="button" data-f="${esc(q.id)}" aria-label="${esc(q.name)} entfernen">Entfernen</button></div>`).join('')}${AS.bereit()?`<div><span class="btn up" id="upb"><span>PDF oder Foto anhängen</span><input type="file" id="f-file" accept="application/pdf,image/*" aria-label="PDF oder Foto anhängen"></span></div><p class="soft" style="margin-top:8px">Kommt in das Google Drive von ${esc(AS.mail)}.</p>`:'<button type="button" class="btn" data-a="gd" style="margin-top:8px">Google Drive verbinden</button><p class="soft" style="margin-top:8px">Zum Anhängen von PDFs und Fotos.'+(AS.dauer?'':' Google fragt etwa jede Stunde neu.')+'</p>'}</div>`;
 const objs=()=>`<datalist id="objl">${[...new Set([...X,...V].map(q=>q.obj).filter(o=>o&&!auto(o)))].map(q=>`<option value="${esc(q)}">`).join('')}</datalist>`;
 const VOR={geraet:['Ölwechsel','Bremsscheiben und Beläge','Bremsflüssigkeit','Inspektion','TÜV','Reifenwechsel','Batterie','Zündkerzen','Klimaservice','Reparatur'],gesund:['Hausarzt','Zahnarzt','Hautarzt','Augenarzt','Blutbild','Impfung','Vorsorge','Physiotherapie']};
@@ -254,7 +258,7 @@ async function hoch(q){const id=E.id,er=t=>{const p=$('ferr');if(p)p.textContent
   catch(e){if(!D.open||E?.id!==id)return;wieder(lies());er(gfehler(e));$('ferr')?.scrollIntoView({block:'center'})}}
 function form(x){E=x;const v=x.kind==='vertrag',k=x.kind==='kosten',alt=X.find(q=>q.id===x.id),f=alt&&naechste(alt),geld=v||k;
   D.innerHTML=`<form id="ef" novalidate><h2>${alt?esc(alt.title):'Neuer Eintrag'}</h2>
-  ${f?`<div class="info"><b>${f.was}: ${fd(f.d)}</b> (${wann(tage(f.d))})${v&&f.end>f.d?`<br>Laufzeit bis ${fd(f.end)}. Die Kündigung muss bis dahin beim Anbieter angekommen sein, schick sie also ein paar Tage früher.`.replace('bis dahin',`bis ${fd(f.d)}`):''}</div><div class="row">${v&&!alt.cancelled&&+alt.renew?'<button type="button" class="btn" data-a="kuend">Ist gekündigt</button>':''}${x.kind==='geraet'||x.kind==='gesund'?'<button type="button" class="btn" data-a="done">Erledigt</button>':''}<button type="button" class="btn" data-a="kal">In den Kalender</button></div><div id="kal" class="info" hidden></div>`:''}
+  ${f?`<div class="info"><b>${f.was}: ${fd(f.d)}</b> (${wann(tage(f.d))})${v&&f.end>f.d?`<br>Laufzeit bis ${fd(f.end)}. Die Kündigung muss bis dahin beim Anbieter angekommen sein, schick sie also ein paar Tage früher.`.replace('bis dahin',`bis ${fd(f.d)}`):''}${(q=>q?`<br>Nächste Abbuchung: ${fd(q.d)}, ${eur(+alt.amount)}`:'')(abbuchung(alt))}</div><div class="row">${v&&!alt.cancelled&&+alt.renew?'<button type="button" class="btn" data-a="kuend">Ist gekündigt</button>':''}${x.kind==='geraet'||x.kind==='gesund'?'<button type="button" class="btn" data-a="done">Erledigt</button>':''}<button type="button" class="btn" data-a="kal">In den Kalender</button></div><div id="kal" class="info" hidden></div>`:''}
   ${alt?.done?'<button type="button" class="btn" data-a="offen">Wieder öffnen</button>':''}${alt?.cancelled?'<button type="button" class="btn" data-a="unk">Kündigung zurücknehmen</button>':''}
   ${alt?'':`<fieldset><legend>Was ist es?</legend>${chips('kind',Object.entries(K).map(([a,b])=>[a,b[1]]),x.kind)}</fieldset>`}
   ${x.kind==='geraet'?wofuer(x,'f-obj'):''}${x.kind==='geraet'&&auto(x.obj)?'':`<fieldset><legend>Für wen?</legend>${chips('who',leute(),x.who)}</fieldset>`}
@@ -262,6 +266,7 @@ function form(x){E=x;const v=x.kind==='vertrag',k=x.kind==='kosten',alt=X.find(q
   ${geld&&A.length?`<label>Gehört zu einem Auto?<select name="auto" id="f-auto">${opt([['','Nein'],...autos(x)],auto(x.obj)?.id||'')}</select></label>`:''}
   ${v?`<label>Anbieter<input name="provider" id="f-prov" maxlength="60" value="${esc(x.provider)}"></label>`:''}
   ${geld?`<div class="two"><label>Betrag in Euro<input name="amountText" id="f-am" inputmode="decimal" value="${esc(x.amountText??(x.amount?String(x.amount.toFixed(2)).replace('.',','):''))}"></label><label>Zahlung<select name="every" id="f-ev">${opt(Object.entries(EV),x.every||1)}</select></label></div><label>Kategorie<select name="cat" id="f-cat">${opt(KAT.map(c=>[c,c]),x.cat||'Sonstiges')}</select></label>`:''}
+  ${v?`<label>Nächste Abbuchung (freiwillig)<input type="date" name="pay" id="f-pay" value="${esc(x.pay)}"></label><p class="soft" style="margin-top:-8px">Dann steht auch die Zahlung im Kalender, mit Erinnerung 3 Tage vorher.</p>`:''}
   <label>${v?'Laufzeit endet am':k?'Nächste Abbuchung (freiwillig)':'Fällig am'}<input type="date" name="date" id="f-date" value="${esc(x.date)}"></label>
   ${v?`<div class="two"><label>Kündigungsfrist<select name="notice" id="f-no">${opt([['0m','keine'],['2w','2 Wochen'],['4w','4 Wochen'],['1m','1 Monat'],['6w','6 Wochen'],['2m','2 Monate'],['3m','3 Monate'],['6m','6 Monate']],x.notice||'1m')}</select></label><label>Verlängert sich<select name="renew" id="f-re">${opt([[0,'gar nicht'],[1,'um 1 Monat'],[3,'um 3 Monate'],[6,'um 6 Monate'],[12,'um 1 Jahr'],[24,'um 2 Jahre']],x.renew??12)}</select></label></div>`:''}
   ${geld?'':`<label>Wiederholt sich<select name="repeat" id="f-rp">${opt([[0,'nicht'],[1,'jeden Monat'],[3,'alle 3 Monate'],[6,'alle 6 Monate'],[12,'jedes Jahr'],[24,'alle 2 Jahre'],[36,'alle 3 Jahre'],[60,'alle 5 Jahre'],[120,'alle 10 Jahre']],x.repeat||0)}</select></label>`}
@@ -307,7 +312,7 @@ D.addEventListener('submit',async e=>{e.preventDefault();
   if(g){o.amount=zahl(o.amountText);if(isNaN(o.amount))return err('Den Betrag verstehe ich nicht. Beispiel: 39,90');o.every=+o.every;if(o.kind==='kosten'&&!o.amount)return err('Bitte gib einen Betrag ein.')}
   if(!g&&!pd(o.date))return err('Bitte wähle ein Datum.');
   for(const k of['renew','repeat'])if(o[k]!=null)o[k]=+o[k];
-  const erl={vertrag:['obj','provider','amount','every','cat','notice','renew','cancelled'],kosten:['obj','amount','every','cat'],geraet:['repeat','done','obj'],gesund:['repeat','done']}[o.kind],r={};
+  const erl={vertrag:['obj','pay','provider','amount','every','cat','notice','renew','cancelled'],kosten:['obj','amount','every','cat'],geraet:['repeat','done','obj'],gesund:['repeat','done']}[o.kind],r={};
   for(const k of['id','kind','who','title','date','lead','note','files','kal',...erl])if(o[k]!=null&&o[k]!=='')r[k]=o[k];
   const vh=X.find(q=>q.id===o.id);if(await sichern(r,'Gespeichert',vh)){D.close();putz(vh?.files)}});
 D.addEventListener('click',e=>{const fw=e.target.closest('[data-f]');if(fw){const o=lies();o.files=o.files.filter(q=>q.id!==fw.dataset.f);return wieder(o)}
@@ -340,11 +345,11 @@ const x=[...X,...V,...A,...M].find(q=>q.id===E?.id);
   if(a==='bsp'){const l=[...X,...V,...A,...M].filter(q=>q.sample&&!(q.typ==='auto'&&[...X,...V].some(y=>!y.sample&&auto(y.obj)?.id===q.id)));D.close();(async()=>{try{for(const q of l)await db.doc(ort(q)).delete();toast('Beispiele entfernt',async()=>{for(const q of l)await sichern(q,'Beispiele sind wieder da')})}catch{toast('Nicht alles konnte entfernt werden.')}})()}});
 /* ---------- Kalender und Erinnerungen ---------- */
 let DL=null;
-const erinn=x=>{const f=naechste(x);return f?[...(x.lead||[]),0].map(n=>({d:addD(f.d,-n),n,x,f})).filter(o=>o.d>=heute()):[]};
+const erinn=x=>termine(x).flatMap(f=>[...vorlauf(x,f),0].map(n=>({d:addD(f.d,-n),n,x,f}))).filter(o=>o.d>=heute());
 const satz=o=>`${o.f.was}: ${o.x.title}${auto(o.x.obj)?' '+auto(o.x.obj).name:''}${o.n?` (noch ${o.n} Tage)`:' (heute)'}`;
 const speichern=async(datei,ev)=>{try{await DL.save({filename:(datei.replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'Fristen')+'.ics',data:['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Buerozettel//DE',...ev,'END:VCALENDAR',''].join('\r\n')})}catch{toast('Die Datei wurde nicht gespeichert.')}};
 function fristEv(l){const c=s=>String(s).replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n'),t=d=>iso(d).replace(/-/g,''),st=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
-  return l.flatMap(erinn).map(o=>['BEGIN:VEVENT',`UID:${o.x.id}-${t(o.f.d)}-${o.n}@buerozettel`,'DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+t(o.d),'DTEND;VALUE=DATE:'+t(addD(o.d,1)),'SUMMARY:'+c(satz(o)),'TRANSP:TRANSPARENT','END:VEVENT'].join('\r\n'));
+  return l.flatMap(erinn).map(o=>['BEGIN:VEVENT',`UID:${o.x.id}-${t(o.f.d)}-${o.n}${o.f.pay?'ab':''}@buerozettel`,'DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+t(o.d),'DTEND;VALUE=DATE:'+t(addD(o.d,1)),'SUMMARY:'+c(satz(o)),'TRANSP:TRANSPARENT','END:VEVENT'].join('\r\n'));
 }
 const lp=()=>D.querySelectorAll('[data-p]').forEach((q,i)=>{PE[i].name=q.querySelector('[type=text]').value.trim();PE[i].zahlt=q.querySelector('[type=checkbox]').checked});
 const anz=id=>[...X,...V,...A].filter(x=>x.who===id).length;
@@ -363,16 +368,16 @@ function kdlg(){E=null;const g=gruppen();
   <p class="soft">Öffne jede Datei einzeln und wähle dabei den genannten Kalender. Änderungen in der App wandern nicht von selbst in den Kalender.</p><div class="row"><button type="button" class="btn p" data-a="zu">Fertig</button></div></form>`;if(!D.open)D.showModal()}
 /* ---------- Google Kalender ---------- */
 let KL=null,ST={kal:{}},FR=new Set(),kt,laeuft=false,nochmal=false,kFehler='',gesperrtK=new Set();
-const frisch=(n,s)=>{if(!s.metadata?.fromCache)FR.add(n);if(FR.size===5)anstoss()},hsh=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
+const frisch=(n,s)=>{const v=FR.size;if(!s.metadata?.fromCache)FR.add(n);if(FR.size===5){if(v<5)zeig();anstoss()}},hsh=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
 const kEin=()=>Object.keys(KZ.ids).length>0;
 /* Je Kalender: Termine und ein Fingerabdruck, an dem man sieht, ob etwas zu übertragen ist */
 function kSoll(){const m=new Map(),g=n=>{const id=n==='-'?'':KZ.ids[n];if(!id)return null;m.has(id)||m.set(id,{t:[],q:[]});return m.get(id)},h=heute();
-  const ganz=(d,summary,minuten)=>({summary,description:'Aus dem Bürozettel',start:{date:iso(d)},end:{date:iso(addD(d,1))},transparency:'transparent',reminders:{useDefault:false,overrides:minuten.map(minutes=>({method:'popup',minutes}))}});
+  const ganz=(d,summary,minuten,betrag)=>({summary,description:(betrag?eur(betrag)+'\n':'')+'Aus dem Bürozettel',start:{date:iso(d)},end:{date:iso(addD(d,1))},transparency:'transparent',reminders:{useDefault:false,overrides:minuten.map(minutes=>({method:'popup',minutes}))}});
   const dazu=(o,key,termin)=>o.t.push({key,termin,h:hsh(JSON.stringify(termin))});
-  for(const x of X){const f=naechste(x),o=f&&g(kVon(x));if(!o)continue;const n=`${x.title}${auto(x.obj)?' '+auto(x.obj).name:''}`,l=[...new Set(x.lead||[])].sort((p,q)=>q-p);o.q.push([x.id,n,f.was,iso(f.d),l]);if(f.d<h)continue;
+  for(const x of X)for(const f of termine(x)){const o=g(kVon(x));if(!o)continue;const geld=f.was==='Abbuchung'?+x.amount:0,ab=f.pay?'ab':'';const n=`${x.title}${auto(x.obj)?' '+auto(x.obj).name:''}`,l=[...new Set(vorlauf(x,f))].sort((p,q)=>q-p);o.q.push([x.id,n,f.was,iso(f.d),l,...(geld?[geld]:[])]);if(f.d<h)continue;
     /* Google erinnert höchstens 4 Wochen vorher, längere Vorläufe bekommen einen eigenen Termin */
-    dazu(o,`${x.id}|${iso(f.d)}|0`,ganz(f.d,`${f.was}: ${n}`,l.filter(t=>t>0&&t<=28).slice(0,5).map(t=>t*1440-540)));
-    for(const t of l)if(t>28&&addD(f.d,-t)>=h)dazu(o,`${x.id}|${iso(f.d)}|${t}`,ganz(addD(f.d,-t),`Noch ${t} Tage: ${f.was}: ${n}`,[900]))}
+    dazu(o,`${x.id}|${iso(f.d)}|0${ab}`,ganz(f.d,`${f.was}: ${n}`,l.filter(t=>t>0&&t<=28).slice(0,5).map(t=>t*1440-540),geld));
+    for(const t of l)if(t>28&&addD(f.d,-t)>=h)dazu(o,`${x.id}|${iso(f.d)}|${t}`,ganz(addD(f.d,-t),`Noch ${t} Tage: ${f.was}: ${n}`,[900],geld))}
   const o=M.length&&g(kMuell());if(o){/* Quartal dazu: So wachsen die Mülltermine von selbst nach */o.q.push(Math.floor(h.getMonth()/3),M.map(q=>[q.name,q.dates||0,q.start||0,q.weeks||0]));const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Berlin',ab=new Map();
     for(const q of M)for(const d of abholung(q)){const a=addD(d,-1);if(a>=h){const k=iso(a);ab.has(k)||ab.set(k,[]);ab.get(k).push(q.name)}}
     for(const[d,l]of ab)dazu(o,`muell|${d}`,{summary:`${[...new Set(l)].join(', ')} rausstellen`,description:'Aus dem Bürozettel',start:{dateTime:d+'T19:00:00',timeZone:tz},end:{dateTime:d+'T19:15:00',timeZone:tz},transparency:'transparent',reminders:{useDefault:false,overrides:[{method:'popup',minutes:0}]}})}
@@ -415,7 +420,7 @@ function impLies(roh){let j;const t=roh.trim().replace(/^```\w*\s*|\s*```$/g,'')
   for(const o of liste('eintraege'))zeile(K[o?.kind]?.[1]||'Eintrag',o,(o,title)=>{const kind=aus(o.kind,Object.keys(K)),g=kind==='vertrag'||kind==='kosten',a=o.obj&&wagen(o.obj);if(o.obj&&!a&&g)throw`Auto „${o.obj}“ gibt es nicht`;
     const x={id:id('e'),kind,title,who:a&&kind==='geraet'?a.who||'g':wem(o.who),obj:a?a.id:kind==='geraet'?txt(o.obj,40):'',date:dat(o.date,!g),note:txt(o.note,600),lead:(Array.isArray(o.lead)?o.lead:[30,3]).filter(t=>[60,30,14,3].includes(t))};
     if(g){x.amount=num(o.amount);x.every=aus(o.every,[1,3,6,12],1);x.cat=KAT.includes(o.cat)?o.cat:'Sonstiges';if(kind==='kosten'&&!x.amount)throw'Betrag fehlt'}
-    if(kind==='vertrag'){x.provider=txt(o.provider,60);x.notice=aus(o.notice,['0m','2w','4w','1m','6w','2m','3m','6m'],'1m');x.renew=aus(o.renew,[0,1,3,6,12,24],12);if(o.cancelled===true)x.cancelled=true}
+    if(kind==='vertrag'){x.pay=dat(o.pay);x.provider=txt(o.provider,60);x.notice=aus(o.notice,['0m','2w','4w','1m','6w','2m','3m','6m'],'1m');x.renew=aus(o.renew,[0,1,3,6,12,24],12);if(o.cancelled===true)x.cancelled=true}
     if(!g)x.repeat=aus(o.repeat,[0,1,3,6,12,24,36,60,120],0);
     return[x,X.some(q=>q.kind===kind&&kl(q.title)===kl(title)&&q.who===x.who&&(auto(q.obj)?.id||kl(q.obj))===(a?a.id:kl(x.obj)))]});
   for(const o of liste('verlauf'))zeile('Verlauf',o,(o,title)=>{const area=aus(o.area,['geraet','gesund']),a=area==='geraet'&&o.obj&&wagen(o.obj),x={id:id('v'),area,title,who:a?a.who||'g':wem(o.who),obj:a?a.id:area==='geraet'?txt(o.obj,40):'',date:dat(o.date,true),km:num(o.km)||'',provider:txt(o.provider,60),amount:num(o.amount)||'',note:txt(o.note,3000)};

@@ -33,6 +33,6 @@ Einstellungen → Daten importieren. Der Text ist JSON, alle Listen sind freiwil
 ```
 
 - `every`: 1, 3, 6 oder 12 Monate. `notice`: 0m, 2w, 4w, 1m, 6w, 2m, 3m, 6m. `renew`: 0, 1, 3, 6, 12, 24 Monate. `repeat`: 0, 1, 3, 6, 12, 24, 36, 60, 120 Monate. `lead`: 60, 30, 14, 3 Tage.
-- `date` ist bei Verträgen das Laufzeitende, bei Kosten die nächste Abbuchung.
+- `date` ist bei Verträgen das Laufzeitende, bei Kosten die nächste Abbuchung. Verträge können die nächste Abbuchung zusätzlich in `pay` haben.
 - `cat`: Wohnen, Energie, Versicherung, Internet und Handy, Auto, Abos, Sport und Verein, Sparen, Sonstiges.
 - `area` im Verlauf: geraet oder gesund.
