@@ -11,3 +11,27 @@ Private Haushalts-App für Fristen, Verträge, Fixkosten, Autos, Gesundheit und 
 Anhänge liegen im Google Drive der Person, die sie hochlädt. Die App sieht dort nur Dateien, die sie selbst angelegt hat.
 
 Fristen überträgt die App in Google Kalender, solange sie offen und verbunden ist. Sie ändert dort nur Termine, die sie selbst angelegt hat.
+
+## Import
+
+Einstellungen → Daten importieren. Der Text ist JSON, alle Listen sind freiwillig. Personen und Autos stehen mit Namen darin. Keine IBANs, Passwörter oder PINs.
+
+```json
+{
+  "buerozettel": 1,
+  "autos": [{ "name": "Beispielauto", "plate": "XX-AB 123", "ez": "2018-05-01", "km": 80000, "who": "Gemeinsam" }],
+  "eintraege": [
+    { "kind": "vertrag", "title": "Handyvertrag", "provider": "Beispiel", "who": "Gemeinsam", "amount": 19.99, "every": 1, "cat": "Internet und Handy", "date": "2027-06-30", "notice": "1m", "renew": 1, "lead": [30, 3], "note": "" },
+    { "kind": "kosten", "title": "Miete", "amount": 900, "every": 1, "cat": "Wohnen" },
+    { "kind": "geraet", "title": "TÜV", "obj": "Beispielauto", "date": "2027-05-31", "repeat": 24 },
+    { "kind": "gesund", "title": "Zahnarzt", "who": "Name der Person", "date": "2027-03-01", "repeat": 6 }
+  ],
+  "verlauf": [{ "area": "geraet", "obj": "Beispielauto", "title": "Ölwechsel", "date": "2026-03-12", "km": 78000, "provider": "Werkstatt", "amount": 149, "note": "" }],
+  "muell": [{ "name": "Restmüll", "start": "2027-01-05", "weeks": 2 }, { "name": "Papier", "dates": ["2027-01-12", "2027-02-09"] }]
+}
+```
+
+- `every`: 1, 3, 6 oder 12 Monate. `notice`: 0m, 2w, 4w, 1m, 6w, 2m, 3m, 6m. `renew`: 0, 1, 3, 6, 12, 24 Monate. `repeat`: 0, 1, 3, 6, 12, 24, 36, 60, 120 Monate. `lead`: 60, 30, 14, 3 Tage.
+- `date` ist bei Verträgen das Laufzeitende, bei Kosten die nächste Abbuchung.
+- `cat`: Wohnen, Energie, Versicherung, Internet und Handy, Auto, Abos, Sport und Verein, Sparen, Sonstiges.
+- `area` im Verlauf: geraet oder gesund.
