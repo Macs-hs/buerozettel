@@ -36,3 +36,4 @@ Einstellungen → Daten importieren. Der Text ist JSON, alle Listen sind freiwil
 - `date` ist bei Verträgen das Laufzeitende, bei Kosten die nächste Abbuchung. Verträge können die nächste Abbuchung zusätzlich in `pay` haben.
 - `cat`: Wohnen, Energie, Versicherung, Internet und Handy, Auto, Abos, Sport und Verein, Sparen, Sonstiges.
 - `area` im Verlauf: geraet oder gesund.
+- Autos und alle Einträge können `note` haben. Mit `"vorschlag": true` ist eine Zeile in der Vorschau erst einmal nicht angehakt.
