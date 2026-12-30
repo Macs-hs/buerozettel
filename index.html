@@ -61,7 +61,7 @@ dialog{border:0;border-radius:24px;background:var(--bg);color:var(--ink);width:m
 form{display:grid;gap:14px}label,legend{font-weight:600;font-size:15px}label>input,label>select,label>textarea{display:block;width:100%;margin-top:4px;font-weight:500;font-size:16px;min-height:46px;border:1px solid light-dark(#8a8f93,#7d8387);background:var(--bg);box-shadow:var(--in);border-radius:14px;padding:8px 13px}
 fieldset{border:0;padding:0;margin:0}.ch{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}.ch label{position:relative}.ch input{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
 .ch span{display:flex;align-items:center;min-height:44px;padding:4px 14px;border-radius:22px;background:var(--face);box-shadow:var(--up1);font-weight:500}.ch input:checked+span{background:var(--on);color:var(--onon);box-shadow:none}.ch input:focus-visible+span{outline:3px solid var(--on);outline-offset:2px}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}.row{display:flex;flex-wrap:wrap;gap:8px}.row .p{flex:1}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}.row{display:flex;flex-wrap:wrap;gap:8px}.row .p{flex:1 0 auto}
 .info{box-shadow:var(--in);border-radius:14px;padding:12px;font-size:15px}.err{color:var(--red);font-weight:600}.info a{color:var(--on);font-weight:600;display:inline-block;padding:10px 0}
 .push{background:var(--face);box-shadow:var(--up1);border-radius:16px;padding:10px 14px;margin-top:8px}.push b{display:block}
 .seg{display:flex;gap:4px;padding:5px;border-radius:28px;box-shadow:var(--in);margin-bottom:20px}.seg button{flex:1;border-radius:22px;color:var(--soft);font-weight:500}.seg button[aria-pressed=true]{background:var(--face);box-shadow:var(--up1);color:var(--ink);font-weight:600}
@@ -107,7 +107,7 @@ const eur=n=>n.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const K={vertrag:['Verträge','Vertrag','M6 3h9l4 4v14H6zM9 12h7M9 16h5'],kosten:['Kosten','Fixkosten','M17 6.5A7 7 0 1 0 17 17.500M4 10.500h9M4 14h8'],geraet:['Auto, Haus','Auto, Gerät oder Haus','M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2'],gesund:['Gesundheit','Impfung oder Vorsorge','M12 20s-8-4.800-8-10.500A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.500C20 15.200 12 20 12 20z']};
 const ic=p=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
 const KAT=['Wohnen','Energie','Versicherung','Internet und Handy','Auto','Abos','Sport und Verein','Sparen','Sonstiges'],EV={1:'pro Monat',3:'pro Quartal',6:'pro Halbjahr',12:'pro Jahr'};
-const AS=BZ.drive,KB=BZ.kalender;let db=null,V=[],sub='fristen',KZ={wer:{},mehr:[],ids:{}},M=[],A=[],au='',X=[],P=[{id:'a',name:'Ich',zahlt:true},{id:'b',name:'Meine Frau',zahlt:true}],PE=[],tab='start',F=[],mon=null,bereit=false,tt;
+const AS=BZ.drive,KB=BZ.kalender;let db=null,V=[],sub='fristen',KZ={wer:{},mehr:[],ids:{},bei:{}},M=[],A=[],au='',X=[],P=[{id:'a',name:'Ich',zahlt:true},{id:'b',name:'Meine Frau',zahlt:true}],PE=[],tab='start',F=[],mon=null,bereit=false,tt;
 try{const s=JSON.parse(localStorage.buerozettel||'{}');if(K[s.tab])tab=s.tab;if(Array.isArray(s.F))F=s.F.map(String)}catch{}
 const merke=()=>{try{localStorage.buerozettel=JSON.stringify({tab,F})}catch{}};
 const wer=w=>w==='g'||!w?'Gemeinsam':P.find(p=>p.id===w)?.name||'Ohne Person',leute=()=>[...P.map(p=>[p.id,p.name]),['g','Gemeinsam']];
@@ -274,7 +274,7 @@ function form(x){E=x;const v=x.kind==='vertrag',k=x.kind==='kosten',alt=X.find(q
   ${v?`<div class="two"><label>Kündigungsfrist<select name="notice" id="f-no">${opt([['0m','keine'],['2w','2 Wochen'],['4w','4 Wochen'],['1m','1 Monat'],['6w','6 Wochen'],['2m','2 Monate'],['3m','3 Monate'],['6m','6 Monate']],x.notice||'1m')}</select></label><label>Verlängert sich<select name="renew" id="f-re">${opt([[0,'gar nicht'],[1,'um 1 Monat'],[3,'um 3 Monate'],[6,'um 6 Monate'],[12,'um 1 Jahr'],[24,'um 2 Jahre']],x.renew??12)}</select></label></div>`:''}
   ${geld?'':`<label>Wiederholt sich<select name="repeat" id="f-rp">${opt([[0,'nicht'],[1,'jeden Monat'],[3,'alle 3 Monate'],[6,'alle 6 Monate'],[12,'jedes Jahr'],[24,'alle 2 Jahre'],[36,'alle 3 Jahre'],[60,'alle 5 Jahre'],[120,'alle 10 Jahre']],x.repeat||0)}</select></label>`}
   <fieldset><legend>Vorher erinnern</legend>${chips('lead',[[60,'60 Tage'],[30,'30 Tage'],[14,'14 Tage'],[3,'3 Tage']],x.lead||[30,3],'checkbox')}</fieldset>
-  <label>Kalender<select name="kal" id="f-kal">${opt([['','Automatisch nach Person'],...[...new Set([...kNamen(),...(x.kal&&x.kal!=='-'?[x.kal]:[])])].map(n=>[n,n]),['-','Nicht übertragen']],x.kal||'')}</select></label>
+  <label>Kalender<select name="kal" id="f-kal">${opt([['','Automatisch nach Person'],...[...new Set([...kNamen().filter(n=>!kEin()||KZ.ids[n]),...(x.kal&&x.kal!=='-'?[x.kal]:[])])].map(n=>[n,kSchild(n)]),['-','Nicht übertragen']],x.kal||'')}</select></label>
   <label>Notiz<textarea name="note" id="f-note" rows="2" maxlength="600">${esc(x.note)}</textarea></label>${anh(x)}<p class="soft">Bitte keine IBANs, Passwörter oder PINs eintragen. Der Inhalt von Anhängen wird nicht geprüft.</p>
   <p class="err" id="ferr" role="alert"></p>
   <div class="row">${alt?'<button type="button" class="btn d" data-a="del">Löschen</button>':''}<button type="button" class="btn" data-a="zu">Abbrechen</button><button class="btn p">Speichern</button></div></form>`;
@@ -296,9 +296,9 @@ D.addEventListener('submit',async e=>{e.preventDefault();
     for(const k of KL)if(!alt.has(k.id)){let n=k.name,i=2;while(ids[n]||n==='-')n=`${k.name} (${i++})`;ids[n]=k.id;alt.set(k.id,n)}
     const w={};for(const k of[...P.map(p=>p.id),'g','muell']){const v=String(d.get('k_'+k)||'');if(v)w[k]=v==='-'?'-':alt.get(v)}
     if(!Object.values(w).some(v=>v!=='-'))return $('ferr').textContent='Bitte wähle mindestens einen Kalender aus.';
-    const z={wer:w,ids,mehr:KL.map(k=>alt.get(k.id))};try{await db.doc('einstellungen/kalender').set(z);KZ=z;D.close();abgleich(true)}catch{$('ferr').textContent='Speichern geht gerade nicht.'}return}
+    const z={wer:w,ids,mehr:[...new Set([...KZ.mehr.filter(n=>ids[n]),...KL.map(k=>alt.get(k.id))])],bei:{...KZ.bei,...Object.fromEntries(KL.map(k=>[k.id,k.konto]))}};try{await db.doc('einstellungen/kalender').set(z);KZ=z;D.close();abgleich(true)}catch{$('ferr').textContent='Speichern geht gerade nicht.'}return}
   if(e.target.id==='kf'){const d=new FormData(e.target),w={};for(const k of[...P.map(p=>p.id),'g','muell'])w[k]=String(d.get('k_'+k)||'').trim()||'-';
-    try{await db.doc('einstellungen/kalender').set({wer:w,ids:KZ.ids,mehr:[...new Set(String(d.get('mehr')).split(',').map(q=>q.trim()).filter(Boolean))]});KA='kalender';setTimeout(kdlg,0);toast('Gespeichert')}catch{toast('Speichern geht gerade nicht.')}return}
+    try{await db.doc('einstellungen/kalender').set({wer:w,ids:KZ.ids,bei:KZ.bei,mehr:[...new Set(String(d.get('mehr')).split(',').map(q=>q.trim()).filter(Boolean))]});KA='kalender';setTimeout(kdlg,0);toast('Gespeichert')}catch{toast('Speichern geht gerade nicht.')}return}
   if(e.target.id==='me'){const o=lies(),er=t=>$('ferr').textContent=t;if(!o.name)return er('Bitte gib eine Bezeichnung ein.');if(!o.dates&&!pd(o.start))return er('Bitte wähle ein Datum.');const r={};for(const k of['typ','id','name','quelle','dates','start'])if(o[k])r[k]=o[k];if(!o.dates)r.weeks=+o.weeks;
     if(await sichern(r,'Gespeichert',M.find(m=>m.id===o.id)))mform();return}
   if(e.target.id==='af'){const o=lies(),er=t=>$('ferr').textContent=t,alt=A.find(q=>q.id===o.id);if(!o.name)return er('Bitte gib dem Auto einen Namen.');if(A.some(a=>a.id!==o.id&&a.name.toLowerCase()===o.name.toLowerCase()))return er('Ein Auto mit diesem Namen gibt es schon.');
@@ -340,7 +340,7 @@ const x=[...X,...V,...A,...M].find(q=>q.id===E?.id);
   if(a==='imp')return imp();
   if(a==='kzu'){if($('nf'))lp();return kzu()}
   if(a==='ka')return kalAn(false);if(a==='kaw')return kalAn(true);if(a==='ksy'){abgleich(true);if($('nf')){lp();einst()}return}
-  if(a==='gdx'||a==='kax'){const w=a==='gdx'?AS:KB;lp();w.loesen().then(()=>toast('Verbindung getrennt'),()=>toast('Trennen hat nicht geklappt.')).finally(()=>{if($('nf'))einst()});return}
+  const kx=e.target.closest('[data-kx]')?.dataset.kx;if(a==='gdx'||a==='kax'){lp();(kx?KB.loesen(kx):AS.loesen()).then(()=>toast('Verbindung getrennt'),()=>toast('Trennen hat nicht geklappt.')).finally(()=>{if($('nf'))einst()});return}
   if(a==='gd')return driveAn(false);if(a==='gdw')return driveAn(true);
   if(a==='kdlg')return kdlg();
   if(a==='kart'){KA=e.target.closest('[data-k]').dataset.k;return kdlg()}
@@ -359,6 +359,8 @@ const anz=id=>[...X,...V,...A].filter(x=>x.who===id).length;
 let KA='kalender';
 /* Kalender eines Eintrags: eigene Wahl vor Person, '-' heißt gar nicht */
 const kWer=w=>KZ.wer[w||'g']||wer(w),kMuell=()=>KZ.wer.muell||'Müll',kVon=x=>x.kal||kWer(x.who);
+/* Name mit Konto, damit gleichnamige Kalender unterscheidbar sind */
+const kSchild=n=>{const m=KZ.bei[KZ.ids[n]];return m&&m!==n?`${n} (${m})`:n};
 const kNamen=()=>[...new Set([...P.map(p=>kWer(p.id)),kWer('g'),kMuell(),...KZ.mehr].filter(n=>n!=='-'))];
 function gruppen(){const m=new Map(),g=k=>{m.has(k)||m.set(k,{n:k,x:[],mu:false});return m.get(k)};
   for(const x of X){if(!erinn(x).length)continue;const k=KA==='kalender'?kVon(x):x.kind==='geraet'?auto(x.obj)?.name||'Haus und Geräte':K[x.kind]?.[0];if(k&&k!=='-')g(k).x.push(x)}
@@ -391,18 +393,20 @@ const anstoss=()=>{clearTimeout(kt);if(kEin()&&KB.bereit()&&FR.size===5)kt=setTi
 async function abgleich(laut){if(laeuft){nochmal=true;return}if(FR.size<5||!navigator.onLine){if(laut)toast('Eure Einträge sind noch nicht vollständig geladen. Versuche es gleich noch einmal.');return}
   laeuft=true;kFehler='';let n=0;try{KL=await KB.liste();const darf=new Set(KL.map(k=>k.id)),s=kSoll(),neu={...ST.kal};gesperrtK=new Set();
     for(const id of new Set([...s.keys(),...Object.keys(ST.kal)])){if(!darf.has(id)){gesperrtK.add(id);continue}const o=s.get(id);n+=await KB.abgleich(id,o?.t||[]);if(o)neu[id]=o.h;else delete neu[id]}
-    ST={kal:neu,zeit:Date.now()};await db.doc('einstellungen/kalenderstand').set(ST);if(laut)toast(n?n===1?'1 Termin im Kalender aktualisiert':n+' Termine im Kalender aktualisiert':'Der Kalender ist auf dem neuesten Stand')}
+    ST={kal:neu,zeit:Date.now()};await db.doc('einstellungen/kalenderstand').set(ST);if(KB.teil.length)kFehler=KB.teil.map(q=>q.mail+': '+gfehler(q.e,'Kalender')).join(' ');if(laut&&kFehler)toast(kFehler);else if(laut)toast(n?n===1?'1 Termin im Kalender aktualisiert':n+' Termine im Kalender aktualisiert':'Der Kalender ist auf dem neuesten Stand')}
   catch(e){kFehler=gfehler(e,'Kalender');if(laut)toast(kFehler)}
   finally{laeuft=false;zeig();if(D.open&&$('nf')){lp();einst()}if(nochmal){nochmal=false;anstoss()}}}
 async function kalAn(anderes){const b=[...D.querySelectorAll('[data-a=ka],[data-a=kaw]')];b.forEach(q=>q.disabled=true);kFehler='';
   try{await KB.verbinden(anderes);KL=await KB.liste();if(kEin()){if(D.open&&$('nf')){lp();einst()}await abgleich(true)}else kzu()}
   catch(e){kFehler=gfehler(e,'Kalender');if(D.open&&$('nf')){lp();einst()}toast(kFehler)}}
 const kName=id=>Object.entries(KZ.ids).find(e=>e[1]===id)?.[0]||KL?.find(k=>k.id===id)?.name||'Unbekannter Kalender';
-const kalKarte=()=>`<div><h3>Google Kalender</h3><p class="soft">${KB.bereit()?`Verbunden mit ${esc(KB.mail)}.${laeuft?' Wird gerade übertragen …':ST.zeit?' Zuletzt übertragen: '+new Date(ST.zeit).toLocaleString('de-DE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':''}`:'Gerade nicht verbunden. Das Konto wählst du beim Verbinden, es darf ein anderes sein als das deiner Anmeldung.'}</p>${KB.bereit()&&gesperrtK.size?`<p class="err">Kein Schreibrecht mit diesem Konto: ${esc([...gesperrtK].map(kName).join(', '))}</p>`:''}${kFehler?`<p class="err">${esc(kFehler)}</p>`:''}<div class="row" style="margin-top:8px">${KB.bereit()?`<button type="button" class="btn" data-a="kzu">Kalender zuordnen</button>${kEin()?'<button type="button" class="btn" data-a="ksy">Jetzt übertragen</button>':''}<button type="button" class="btn" data-a="kaw">Anderes Konto</button>${KB.fest?'<button type="button" class="btn" data-a="kax">Trennen</button>':''}`:'<button type="button" class="btn" data-a="ka">Verbinden</button><button type="button" class="btn" data-a="kaw">Mit anderem Konto</button>'}${DL?'<button type="button" class="btn" data-a="kdlg">Als Dateien speichern</button>':''}</div></div>`;
-const kalZeile=()=>FR.size===5&&kEin()&&!KB.bereit()&&kOffen().length?`<button class="li" data-ka><i>${ic('M5 5h14v15H5zM5 10h14M9 3v4M15 3v4')}</i><span class="m"><b>Kalender aktualisieren</b><small>Es gibt Änderungen. Tippe, um Google Kalender zu verbinden.</small></span></button>`:'';
+const kalKarte=()=>{const l=KB.konten,k=(a,t,w='')=>`<button type="button" class="btn" data-a="${a}"${w}>${t}</button>`;
+  return`<div><h3>Google Kalender</h3>${l.length?`${l.map(m=>`<div class="file"><span style="flex:1;padding:10px 0;overflow-wrap:anywhere">${esc(m)}</span>${KB.dauer?`<button type="button" data-a="kax" data-kx="${esc(m)}" aria-label="${esc(m)} trennen">Trennen</button>`:''}</div>`).join('')}<p class="soft" style="margin-top:10px">${laeuft?'Wird gerade übertragen …':ST.zeit?'Zuletzt übertragen: '+new Date(ST.zeit).toLocaleString('de-DE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Noch nichts übertragen'}</p>`:`<p class="soft">Gerade nicht verbunden. Das Konto wählst du beim Verbinden, es darf ein anderes sein als das deiner Anmeldung.${KB.dauer?' Du kannst auch mehrere verbinden.':''}</p>`}${KB.verloren?`<p class="err">Die Verbindung zu ${esc(KB.verloren)} ist abgelaufen. Füge das Konto noch einmal hinzu.</p>`:''}${l.length&&gesperrtK.size?`<p class="err">Kein Schreibrecht mit ${l.length>1?'diesen Konten':'diesem Konto'}: ${esc([...gesperrtK].map(kName).join(', '))}</p>`:''}${kFehler?`<p class="err">${esc(kFehler)}</p>`:''}
+  <div class="row" style="margin-top:8px">${l.length?k('kzu','Kalender zuordnen')+(kEin()?k('ksy','Jetzt übertragen'):'')+k('kaw',KB.dauer?'+ Weiteres Konto':'Anderes Konto'):k('ka','Verbinden')+k('kaw','Mit anderem Konto')}${DL?k('kdlg','Als Dateien speichern'):''}</div></div>`};
+const kalZeile=()=>{const v=KB.verloren;return FR.size===5&&kEin()&&(v||(!KB.bereit()&&kOffen().length))?`<button class="li" data-ka><i>${ic('M5 5h14v15H5zM5 10h14M9 3v4M15 3v4')}</i><span class="m"><b>${v?'Kalender neu verbinden':'Kalender aktualisieren'}</b><small>${v?`Die Verbindung zu ${esc(v)} ist abgelaufen. Tippe, um sie zu erneuern.`:'Es gibt Änderungen. Tippe, um Google Kalender zu verbinden.'}</small></span></button>`:''};
 function kzuEcht(){E=null;const zu=k=>{const n=k==='muell'?kMuell():kWer(k);return n==='-'?'-':KZ.ids[n]||KL.find(q=>q.name.toLowerCase()===n.toLowerCase())?.id||''};
-  const f=(k,n)=>{const v=zu(k),l=[['','Noch offen'],...KL.map(q=>[q.id,q.name])];if(v&&v!=='-'&&!KL.some(q=>q.id===v))l.push([v,kName(v)+' (mit diesem Konto gesperrt)']);l.push(['-','Nicht übertragen']);return`<label>${esc(n)}<select name="k_${esc(k)}" id="k-${esc(k)}">${opt(l,v)}</select></label>`};
-  D.innerHTML=`<form id="kg" novalidate><h2>Was kommt in welchen Kalender?</h2><p class="soft">Zur Auswahl stehen alle Kalender, in die ${esc(KB.mail)} schreiben darf.</p>${P.map(p=>f(p.id,'Einträge von '+p.name)).join('')}${f('g','Gemeinsame Einträge')}${f('muell','Müllabholung')}<p class="soft">Einzelne Einträge kannst du beim Bearbeiten in einen anderen Kalender legen.</p><p class="err" id="ferr" role="alert"></p><div class="row"><button type="button" class="btn" data-a="zu">Abbrechen</button><button class="btn p">Speichern und übertragen</button></div></form>`;if(!D.open)D.showModal()}
+  const konten=[...new Set(KL.map(q=>q.konto))],f=(k,n)=>{const v=zu(k),o=(l)=>opt(l,v);return`<label>${esc(n)}<select name="k_${esc(k)}" id="k-${esc(k)}">${o([['','Noch offen']])}${konten.map(m=>`<optgroup label="${esc(m)}">${o(KL.filter(q=>q.konto===m).map(q=>[q.id,q.name]))}</optgroup>`).join('')}${v&&v!=='-'&&!KL.some(q=>q.id===v)?o([[v,kName(v)+' (gerade nicht erreichbar)']]):''}${o([['-','Nicht übertragen']])}</select></label>`};
+  D.innerHTML=`<form id="kg" novalidate><h2>Was kommt in welchen Kalender?</h2><p class="soft">Zur Auswahl stehen alle Kalender, in die ${konten.length>1?'deine '+konten.length+' verbundenen Konten schreiben dürfen':esc(konten[0]||'')+' schreiben darf'}.</p>${P.map(p=>f(p.id,'Einträge von '+p.name)).join('')}${f('g','Gemeinsame Einträge')}${f('muell','Müllabholung')}<p class="soft">Einzelne Einträge kannst du beim Bearbeiten in einen anderen Kalender legen.</p><p class="err" id="ferr" role="alert"></p><div class="row"><button type="button" class="btn" data-a="zu">Abbrechen</button><button class="btn p">Speichern und übertragen</button></div></form>`;if(!D.open)D.showModal()}
 function kzu(){if(KB.bereit()){if(KL)return kzuEcht();return KB.liste().then(l=>{KL=l;kzuEcht()},e=>toast(gfehler(e,'Kalender')))}E=null;const f=(k,n,v,std)=>`<label>${esc(n)}<input name="k_${esc(k)}" id="k-${esc(k)}" list="kl" maxlength="40" value="${v==='-'?'':esc(v)}" placeholder="nicht übertragen"></label>`;
   D.innerHTML=`<form id="kf" novalidate><h2>Was kommt in welchen Kalender?</h2><p class="soft">Schreib die Namen so, wie eure Kalender heißen. Ein leeres Feld heißt: nicht übertragen.</p>
   ${P.map(p=>f(p.id,'Einträge von '+p.name,kWer(p.id))).join('')}${f('g','Gemeinsame Einträge',kWer('g'))}${f('muell','Müllabholung',kMuell())}<datalist id="kl">${kNamen().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
@@ -458,13 +462,15 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)zeig()});
 zeig();
 const hot=null;hot?.snapshot?.(()=>D.open&&($('ef')||$('vf')||$('af')||$('me'))?{e:lies()}:{});
 const start=s=>{if(s?.e?.id)wieder(s.e)};
-BZ.beiZugang=()=>{zeig();if(D.open&&$('nf')){lp();einst()}anstoss();if(AS.fest)setTimeout(()=>nachteilen().catch(()=>{}),4000)};
+BZ.beiZugang=()=>{KL=null;zeig();if(D.open&&$('nf')){lp();einst()}anstoss();if(AS.fest)setTimeout(()=>nachteilen().catch(()=>{}),4000)};
 /* Nach der Rückkehr von Google dort weitermachen, wo man war */
 async function zurueck(){const r=await BZ.rueckkehr;let e=null;try{e=JSON.parse(sessionStorage.getItem('bz-entwurf'));sessionStorage.removeItem('bz-entwurf')}catch{}if(!r)return;
   for(let i=0;i<40&&FR.size<5;i++)await new Promise(q=>setTimeout(q,250));
   if(e?.id&&!D.open)wieder(e);if(r.f){const t=gfehler({code:r.f},r.d==='drive'?'Drive':'Kalender');if(D.open&&$('ferr')){$('ferr').textContent=t;$('ferr').scrollIntoView({block:'center'})}return toast(t)}
   if(r.d==='drive'){toast('Google Drive ist verbunden');if(D.open)D.querySelector('#upb')?.scrollIntoView({block:'center'});return}
-  if(kEin())abgleich(true);else kzu()}
+  try{KL=await KB.liste()}catch(e){return toast(gfehler(e,'Kalender'))}
+  /* Neue Kalender im Angebot: erst zuordnen lassen */
+  const kenn=new Set(Object.values(KZ.ids));if(kEin()&&KL.every(k=>kenn.has(k.id)))abgleich(true);else{D.close();kzu()}}
 (async()=>{
   const fehl=t=>{if(!bereit)$('liste').innerHTML=`<div class="empty"><h2>Einträge nicht erreichbar</h2><p class="soft">${t}</p></div>`};
   const uhr=setTimeout(()=>fehl('Das dauert ungewöhnlich lange. Prüfe deine Verbindung und öffne die Seite neu.'),10000);
@@ -475,7 +481,7 @@ async function zurueck(){const r=await BZ.rueckkehr;let e=null;try{e=JSON.parse(
   db.doc('einstellungen/namen').onSnapshot(s=>{if(s.exists){const d=s.data();P=Array.isArray(d.liste)&&d.liste.length?d.liste.map(p=>({id:String(p.id),name:String(p.name),zahlt:!!p.zahlt})):[{id:'a',name:String(d.a||'Ich'),zahlt:true},{id:'b',name:String(d.b||'Meine Frau'),zahlt:true}];zeig()}frisch('namen',s)},()=>{});
   db.collection('verlauf').onSnapshot(s=>{V=s.docs.map(d=>({...d.data(),id:d.id})).filter(v=>K[v.area]&&v.title);zeig()},()=>{});
   db.collection('autos').onSnapshot(s=>{A=s.docs.map(d=>({...d.data(),name:String(d.data().name||'Auto'),id:d.id,typ:'auto'}));zeig();frisch('autos',s)},()=>{});
-  db.doc('einstellungen/kalender').onSnapshot(s=>{if(s.exists){const d=s.data();KZ={wer:Object.fromEntries(Object.entries(d.wer||{}).map(([k,v])=>[k,String(v)])),mehr:Array.isArray(d.mehr)?d.mehr.map(String):[],ids:Object.fromEntries(Object.entries(d.ids||{}).map(([k,v])=>[k,String(v)]))}}frisch('kalender',s)},()=>{});
+  db.doc('einstellungen/kalender').onSnapshot(s=>{if(s.exists){const d=s.data();KZ={wer:Object.fromEntries(Object.entries(d.wer||{}).map(([k,v])=>[k,String(v)])),mehr:Array.isArray(d.mehr)?d.mehr.map(String):[],ids:Object.fromEntries(Object.entries(d.ids||{}).map(([k,v])=>[k,String(v)])),bei:Object.fromEntries(Object.entries(d.bei||{}).map(([k,v])=>[k,String(v)]))}}frisch('kalender',s)},()=>{});
   db.collection('muell').onSnapshot(s=>{M=s.docs.map(d=>({...d.data(),name:String(d.data().name||'Tonne'),id:d.id,typ:'muell'})).sort((p,q)=>p.name.localeCompare(q.name,'de'));zeig();frisch('muell',s)},()=>{});
   let erst=true;
   db.collection('eintraege').onSnapshot(s=>{if(!s.docs.length&&s.metadata?.fromCache)return;clearTimeout(uhr);X=s.docs.map(d=>({...d.data(),id:d.id}));bereit=true;zeig();frisch('eintraege',s);if(erst){erst=false;zurueck();hot?.ready?hot.ready(start):start(hot?.data)}},()=>{clearTimeout(uhr);fehl('Bitte öffne die Seite neu.')});

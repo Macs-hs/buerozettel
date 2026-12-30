@@ -104,19 +104,20 @@ window.BZ = (() => {
   const API = 'https://www.googleapis.com/', ORDNER = 'application/vnd.google-apps.folder';
   const fehler = (code, message = '') => Object.assign(new Error(message || code), { code }), warte = ms => new Promise(r => setTimeout(r, ms));
   let zweit = null;
-  function verbindung(kennung, rechte) {
-    const key = 'bz-' + kennung, sitz = v => { try { return v === undefined ? JSON.parse(sessionStorage.getItem(key)) : v ? sessionStorage.setItem(key, JSON.stringify(v)) : sessionStorage.removeItem(key) } catch { return null } };
+  /* platz: eigener Merkplatz je Konto. ablegen: vergisst den dauerhaften Zugang in der Datenbank */
+  function verbindung(kennung, rechte, platz = '', ablegen = () => zugangSetzen(kennung, null)) {
+    const key = 'bz-' + kennung + platz, sitz = v => { try { return v === undefined ? JSON.parse(sessionStorage.getItem(key)) : v ? sessionStorage.setItem(key, JSON.stringify(v)) : sessionStorage.removeItem(key) } catch { return null } };
     let pass = sitz() || null, fest = null, holt = null;
     const gilt = () => !!pass && pass.bis > Date.now();
     const holen = () => holt ||= (async () => {
       const c = fest.c; try { const j = await server('/token', { c }); if (fest?.c !== c) return; pass = { t: j.t, mail: j.mail, bis: Date.now() + (j.sek - 300) * 1000 }; sitz(pass) }
-      catch (e) { if (!['weg', 'ungueltig'].includes(e.code)) throw e; zugangSetzen(kennung, null).catch(() => { }); v.setz(null); throw fehler('neu-verbinden') }
+      catch (e) { if (!['weg', 'ungueltig'].includes(e.code)) throw e; ablegen(true).catch(() => { }); v.setz(null); throw fehler('neu-verbinden') }
     })().finally(() => holt = null);
     const v = {
       bereit: () => gilt() || !!fest, get mail() { return fest?.mail || pass?.mail || '' }, get fest() { return !!fest },
       /* Dauerhaften Zugang übernehmen oder vergessen */
       setz(z) { if (z?.c === fest?.c) return false; if (fest || (z && pass?.mail !== z.mail)) v.trennen(); fest = z || null; return true },
-      async loesen() { const z = fest; v.setz(null); v.trennen(); if (z) { await zugangSetzen(kennung, null); /* Google widerruft immer das ganze Konto: nur, wenn der andere Dienst es nicht auch nutzt */ if (!Object.values(zugang).some(q => q.mail === z.mail)) await server('/trennen', { c: z.c }).catch(() => { }) } }, beimTrennen: () => { },
+      async loesen() { const z = fest; v.setz(null); v.trennen(); if (z) { await ablegen(); /* Google widerruft immer das ganze Konto: nur, wenn der andere Dienst es nicht auch nutzt */ if (![zugang.drive, ...kkListe(zugang)].some(q => q?.mail === z.mail)) await server('/trennen', { c: z.c }).catch(() => { }) } }, beimTrennen: () => { },
       trennen() { pass = null; sitz(null); v.beimTrennen() },
       async verbinden(anderes) {
         if (SERVER) { const j = await server('/start', { d: kennung, mail: merk(key + '-mail') || '', anderes: !!anderes }); location.assign(j.url); return new Promise(() => { }) }
@@ -150,6 +151,9 @@ window.BZ = (() => {
   /* Dauerhafte Zugänge dieses Kontos. Sie sind verschlüsselt und nützen nur diesem Konto zusammen mit dem Worker */
   let zugang = {}, beiZugang = () => { }, zugangDa; const zugangBereit = new Promise(r => zugangDa = r);
   const zugangSetzen = (d, z) => { const n = { ...zugang }; if (z) n[d] = z; else delete n[d]; zugang = n; return db.doc('zugang/' + user.uid).set(n) };
+  /* Kalender: beliebig viele Konten. Unter „kalender“ liegt noch das eine Konto aus der ersten Fassung */
+  const kkListe = z => [...new Map([...(z.kalender ? [z.kalender] : []), ...(z.kalenderKonten || [])].map(q => [q.mail, q])).values()];
+  const kkSetzen = l => { const n = { ...zugang, kalenderKonten: l }; delete n.kalender; zugang = n; return db.doc('zugang/' + user.uid).set(n) };
   /* Rückkehr von Google: Ergebnis steht hinter dem # und wird sofort aus der Adresse entfernt */
   const rueck = (() => {
     const m = /^#verbunden=([\w-]+)$/.exec(location.hash), KEY = 'bz-rueck'; let o = null;
@@ -200,13 +204,42 @@ window.BZ = (() => {
   };
   /* ---------- Google Kalender ----------
      Die App erkennt ihre Termine an einem unsichtbaren Kennzeichen und fasst nur diese an. */
-  const KV = verbindung('kalender', ['calendar.events', 'calendar.calendarlist.readonly']), ort = (k, e) => `calendar/v3/calendars/${encodeURIComponent(k)}/events${e ? '/' + e : ''}`;
+  const KRECHTE = ['calendar.events', 'calendar.calendarlist.readonly'], ort = (k, e) => `calendar/v3/calendars/${encodeURIComponent(k)}/events${e ? '/' + e : ''}`;
+  /* KE verbindet und ist ohne Cloudflare das einzige Konto. KK: dauerhaft verbundene Konten nach Adresse */
+  const KE = verbindung('kalender', KRECHTE), KK = new Map(), alleK = () => SERVER ? [...KK.values()] : KE.bereit() ? [KE] : [];
+  let wo = new Map(), teil = [], verloren = merk('bz-kal-weg') || '';
+  const verlust = m => { verloren = m; merk('bz-kal-weg', m); if (m) merk('bz-kalender-mail', m) };
+  /* Konten an die Datenbank angleichen. true: es hat sich etwas geändert */
+  function kkAngleichen() {
+    const l = kkListe(zugang); let neu = false;
+    for (const [m, v] of KK) if (!l.some(q => q.mail === m)) { v.setz(null); v.trennen(); KK.delete(m); neu = true }
+    for (const z of l) {
+      if (!KK.has(z.mail)) KK.set(z.mail, verbindung('kalender', KRECHTE, ':' + z.mail, abgelaufen => { if (abgelaufen) verlust(z.mail); KK.delete(z.mail); return kkSetzen(kkListe(zugang).filter(q => q.mail !== z.mail)) }));
+      if (KK.get(z.mail).setz(z)) neu = true;
+      if (z.mail === verloren) verlust('');
+    }
+    return neu;
+  }
   const kalender = {
-    bereit: KV.bereit, verbinden: KV.verbinden, trennen: KV.trennen, loesen: KV.loesen, dauer: !!SERVER, get fest() { return KV.fest }, get mail() { return KV.mail },
-    /* Alle Kalender, in die dieses Konto schreiben darf */
-    liste: async () => ((await (await KV.ruf('calendar/v3/users/me/calendarList?minAccessRole=writer&maxResults=250')).json()).items || []).map(k => ({ id: k.id, name: k.summaryOverride || k.summary || k.id })),
+    bereit: () => alleK().length > 0, verbinden: KE.verbinden, dauer: !!SERVER, get konten() { return alleK().map(v => v.mail) }, get mail() { return alleK().map(v => v.mail).join(', ') },
+    /* Konten, die beim letzten Abruf nicht geantwortet haben, und ein Konto, dessen Erlaubnis abgelaufen ist */
+    get teil() { return teil }, get verloren() { return verloren },
+    async loesen(m) { if (m === verloren) verlust(''); await KK.get(m)?.loesen() },
+    /* Alle Kalender, in die eines der Konten schreiben darf. Bei mehreren Wegen gilt das Konto, dem der Kalender gehört */
+    async liste() {
+      const m = new Map(); teil = [];
+      for (const v of alleK()) {
+        const mail = v.mail; let l;
+        try { l = (await (await v.ruf('calendar/v3/users/me/calendarList?minAccessRole=writer&maxResults=250')).json()).items || [] } catch (e) { teil.push({ mail, e }); continue }
+        for (const k of l) if (!m.has(k.id) || (k.accessRole === 'owner' && !m.get(k.id).eigen)) m.set(k.id, { v, eigen: k.accessRole === 'owner', id: k.id, name: k.summaryOverride || k.summary || k.id, konto: mail });
+      }
+      if (!m.size && teil.length) throw teil[0].e;
+      if (!m.size && !alleK().length) throw fehler('neu-verbinden');
+      wo = new Map([...m].map(([id, q]) => [id, q.v])); return [...m.values()].map(({ id, name, konto }) => ({ id, name, konto }));
+    },
     /* Einen Kalender auf den Stand der App bringen. soll: [{ key, h, termin }]. Vergangenes bleibt stehen */
     async abgleich(k, soll) {
+      const KV = wo.get(k); if (!KV) throw fehler('neu-verbinden');
       const ist = new Map(), von = new Date(); von.setHours(0, 0, 0, 0);
       for (let seite = ''; seite !== null;) {
         const j = await (await KV.ruf(ort(k) + '?' + new URLSearchParams({ privateExtendedProperty: 'bz=frist', timeMin: von.toISOString(), singleEvents: 'true', maxResults: '2500', fields: 'nextPageToken,items(id,extendedProperties)', ...(seite && { pageToken: seite }) }))).json();
@@ -231,18 +264,18 @@ window.BZ = (() => {
   }, () => { }) });
 
   if (SERVER) da.then(() => db.doc('zugang/' + user.uid).onSnapshot(s => {
-    zugang = s.exists ? s.data() : {}; const neu = [DV.setz(zugang.drive), KV.setz(zugang.kalender)].some(Boolean);
+    zugang = s.exists ? s.data() : {}; const neu = [DV.setz(zugang.drive), kkAngleichen()].some(Boolean);
     if (!s.metadata.fromCache) zugangDa(); if (neu) beiZugang();
   }, () => { }));
   /* Ergebnis der Rückkehr: null, { d } oder { d, f } */
   const rueckkehr = !SERVER || !rueck.o ? Promise.resolve(null) : da.then(() => zugangBereit).then(async () => {
-    const { d, c, mail, f } = rueck.o, v = d === 'drive' ? DV : KV; rueck.weg(); if (f || !c) return { d, f: f || 'google' };
-    try { const j = await server('/token', { c }); if (j.d !== d) throw fehler('ungueltig'); await zugangSetzen(d, { c, mail }); v.setz({ c, mail }); merk('bz-' + d + '-mail', mail); return { d } } catch (e) { return { d, f: e.code || 'google' } }
+    const { d, c, mail, f } = rueck.o; rueck.weg(); if (f || !c) return { d, f: f || 'google' };
+    try { const j = await server('/token', { c }); if (j.d !== d) throw fehler('ungueltig'); if (d === 'drive') { await zugangSetzen(d, { c, mail }); DV.setz({ c, mail }) } else { await kkSetzen([...kkListe(zugang).filter(q => q.mail !== mail), { c, mail }]); kkAngleichen() } merk('bz-' + d + '-mail', mail); return { d, mail } } catch (e) { return { d, f: e.code || 'google' } }
   });
 
   /* ---------- Abmelden und Installieren ---------- */
   async function abmelden() {
-    gesperrt = true; DV.trennen(); KV.trennen(); await au.signOut(auth);
+    gesperrt = true; DV.trennen(); KE.trennen(); KK.forEach(v => v.trennen()); await au.signOut(auth);
     try { await fs.terminate(store); await fs.clearIndexedDbPersistence(store) } catch { }
     location.reload();
   }
