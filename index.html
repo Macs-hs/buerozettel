@@ -49,7 +49,7 @@ main{padding-top:20px}section{margin-bottom:24px}section>h2{margin-bottom:10px;d
 .mu{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}.mu .li{margin:0;height:100%}.t{flex:none;width:16px;height:22px;border-radius:3px 3px 5px 5px;background:var(--c);border:1px solid light-dark(#0005,#fff7);display:inline-block}
 .li{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--face);box-shadow:var(--up);border-radius:18px;padding:11px 13px;margin-bottom:14px}
 .li i{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;box-shadow:var(--in);color:var(--soft)}.li.r i{color:var(--red)}.li.y i{color:var(--amb)}.li.g i{color:var(--grn)}
-.li .m{flex:1}.z{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.li .z>*{white-space:nowrap}.li .z>:first-child{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}.li .z>:last-child:not(:first-child){flex:none}.li.r .re{color:var(--red)}.li.y .re{color:var(--amb)}@media(max-width:400px){.li .z b{font-size:15.5px;letter-spacing:-.01em}}.li b{display:block;font-weight:600;overflow-wrap:anywhere}.li small{font-size:14px;color:var(--soft);display:block}
+.li .m{flex:1}.z{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.li .z>:first-child{flex:0 1 auto;overflow-wrap:break-word;hyphens:auto}.li .z>:last-child:not(:first-child){white-space:nowrap}.li .z>:last-child:not(:first-child){flex:none}.li.r .re{color:var(--red)}.li.y .re{color:var(--amb)}@media(max-width:400px){.li .z b{font-size:15.5px;letter-spacing:-.01em}}.li b{display:block;font-weight:600;overflow-wrap:anywhere}.li small{font-size:14px;color:var(--soft);display:block}
 .li .e{text-align:right;flex:none;max-width:42%}.li .e b{white-space:nowrap}.li.r .e b{color:var(--red)}.li.y .e b{color:var(--amb)}
 .sum{background:var(--face);box-shadow:var(--up);border-radius:20px;padding:16px;margin-bottom:20px}.sum strong{font:600 32px/1.1 Inter,system-ui,sans-serif;display:block}
 .bar{display:block;height:14px;border-radius:7px;box-shadow:var(--in);margin-top:4px;overflow:hidden}.bar span{display:block;height:100%;background:var(--on);border-radius:7px}
@@ -77,6 +77,10 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
 .file{display:flex;align-items:center;gap:8px;background:var(--face);box-shadow:var(--up1);border-radius:14px;padding:2px 6px 2px 14px;margin-top:10px}.file a{flex:1;color:var(--ink);font-weight:500;overflow-wrap:anywhere;padding:10px 0}.file button{color:var(--red);font-weight:600;padding:0 10px}
 #fil2{margin-top:12px;gap:12px}#fil2 .btn{border-radius:22px;font-size:15px;font-weight:500;padding:6px 18px}#fil2 [aria-pressed=true]{background:var(--on);color:var(--onon);font-weight:600}
 #bzu[aria-pressed=true]{box-shadow:var(--in)}.zu [inputmode=decimal]:not(:focus),.zu .geld:not(:focus){-webkit-text-security:disc}
+section>h2 .su{font-weight:600;white-space:nowrap}
+.zl{background:var(--face);box-shadow:var(--up);border-radius:20px;padding:4px 16px}.tag{padding:10px 0 6px}.tag+.tag,.zl details{border-top:1px solid var(--line)}
+.tag>p{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--soft)}.tag>p b{font-weight:600}
+.zr{display:flex;justify-content:space-between;align-items:center;gap:14px;width:calc(100% + 16px);margin:0 -8px;padding:6px 8px;min-height:48px;text-align:left;border-radius:12px}.zr>b{font-weight:600;white-space:nowrap}.zt{flex:1;overflow-wrap:break-word;hyphens:auto}.zt b{display:block;font-weight:600}.zt small{display:block;font-size:14px;color:var(--soft)}@media(hover:hover){.zr:hover{box-shadow:var(--in)}}
 #kja,.dv{display:grid;gap:14px}.dv{gap:18px}.dv h3+*{margin-top:4px}.gross strong{font:600 32px/1.15 Inter,system-ui,sans-serif;display:block;letter-spacing:-.02em}.nz{white-space:pre-wrap;overflow-wrap:anywhere}
 .dd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0}.dd dt{font-size:14px;color:var(--soft)}.dd dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .lk{display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none}.lk small{display:block;font-weight:400;font-size:14px;color:var(--soft)}.lk svg{flex:none}
@@ -98,6 +102,7 @@ nav button{flex-direction:row;gap:14px;font-size:16px;padding:12px 14px;text-ali
 #neu{z-index:3;left:170px;right:auto;top:25px;bottom:auto;width:44px;height:44px;min-height:0}#toast{left:248px;bottom:32px}
 section{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:16px;margin-bottom:32px}section>*{grid-column:1/-1}section>h2{margin-bottom:0}section>.li,section>.akte{grid-column:auto;margin:0}
 .mu{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.zwei{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px;align-items:start}.zwei .li{width:100%}.zwei section{grid-template-columns:minmax(0,1fr)}.zwei .mu{grid-template-columns:repeat(2,minmax(0,1fr))}.zt{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 12px}.zr{min-height:36px;padding-block:3px}.tag{padding:8px 0 5px}.zwei>div>.li{display:flex}
 #liste>.li,details>.li{display:inline-flex;width:min(440px,100%);margin-right:16px;vertical-align:top}
 .seg{max-width:460px}dialog .seg{max-width:none}#liste>.sum{max-width:820px}#liste>.empty{max-width:820px}.sum dl{grid-template-columns:repeat(4,minmax(0,1fr))}
 #liste[data-seite=kosten]:has(>.sum){display:grid;grid-template-columns:minmax(340px,420px) minmax(0,1fr);gap:0 28px;align-items:start}#liste[data-seite=kosten]>*{grid-column:2}#liste[data-seite=kosten]>.sum{grid-column:1;grid-row:1/span 9;margin:0}#liste[data-seite=kosten] .sum dl{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -172,12 +177,15 @@ const merke=()=>{try{localStorage.buerozettel=JSON.stringify({tab,F})}catch{}};
 const wer=w=>w==='g'||!w?'Gemeinsam':P.find(p=>p.id===w)?.name||'Ohne Person',leute=()=>[...P.map(p=>[p.id,p.name]),['g','Gemeinsam']];
 /* ---------- Anzeige ---------- */
 const bild=(k,x)=>k==='geraet'&&!wagenA(x.obj)?'M4 11l8-7 8 7v9H4zM10 20v-6h4v6':K[k]?.[2]||'';
-/* Eine Listenzeile: Titel und Untertitel stehen immer in einer Zeile, zu langes wird gekürzt */
+/* Eine Listenzeile: Titel und Untertitel nebeneinander mit Zeit und Datum. Zu langes bricht um, abgeschnitten wird nichts */
 const zl=(kl,attr,bi,t,u,r1='',r2='',n='')=>`<button class="li ${kl}" ${attr}><i>${ic(bi)}</i><span class="m"><span class="z"><b>${esc(t)}</b><b class="re">${r1}</b></span>${u||r2?`<span class="z"><small>${esc(u)}</small><small>${r2}</small></span>`:''}${n?`<span class="z"><small>${esc(n)}</small></span>`:''}</span></button>`;
 const zeile=(x,geld,f=naechste(x))=>{const n=f?tage(f.d):null;
-  const ab=!geld&&f?.was==='Abbuchung'&&+x.amount,unter=[ab?eur(+betragAm(x,f.d))+' Abbuchung':'',wer(x.who),oname(x.obj),x.provider,geld?[x.cat,...offenB(x).slice(0,1).map(h=>`ab ${fd(pd(h.ab))} ${eur(h.betrag)}`)].filter(Boolean).join(' · '):ab?'':f?f.was:x.done?'Erledigt':x.arch?'Im Archiv':x.kind==='vertrag'?(x.date?'Beendet':'Ohne Laufzeitende'):''].filter(Boolean).join(' · ');
+  const unter=[wer(x.who),oname(x.obj),geld?[x.cat,...offenB(x).slice(0,1).map(h=>`ab ${fd(pd(h.ab))} ${eur(h.betrag)}`)].filter(Boolean).join(' · '):f?f.was:x.done?'Erledigt':x.arch?'Im Archiv':x.kind==='vertrag'?(x.date?'Beendet':'Ohne Laufzeitende'):''].filter(Boolean).join(' · ');
   const[r1,r2]=geld?[eur(monat(x)),+x.every>1?eur(+x.amount)+' '+EV[x.every]:'pro Monat']:f?[wann(n),fd(f.d)]:['',''];
   return zl(f&&!geld?farbe(n):'',`data-id="${esc(x.id)}"`,bild(x.kind,x),x.title,unter,r1,r2)};
+const zahltage=l=>{const g=new Map();for(const q of l){const k=iso(q.f.d);g.has(k)||g.set(k,[]);g.get(k).push(q)}
+  return[...g].map(([k,w])=>`<div class="tag"><p><b>${wt(pd(k))}</b><span>${wann(tage(pd(k)))}</span></p>${w.sort((p,q)=>betragAm(q.x,q.f.d)-betragAm(p.x,p.f.d)).map(q=>`<button class="zr" data-id="${esc(q.x.id)}"><span class="zt"><b>${esc(q.x.title)}</b><small>${esc([wer(q.x.who),oname(q.x.obj)].filter(Boolean).join(' · '))}</small></span><b>${+q.x.amount?eur(+betragAm(q.x,q.f.d)):''}</b></button>`).join('')}</div>`).join('')};
+const zahlungen=(t,l,spaeter=[])=>l.length||spaeter.length?`<section><h2><span>${t}</span><span class="su">${l.length?eur(l.reduce((s,q)=>s+(+betragAm(q.x,q.f.d)||0),0)):''}</span></h2><div class="zl">${l.length?zahltage(l):'<p class="soft" style="padding:14px 0">Keine Abbuchung.</p>'}${spaeter.length?`<details><summary>Später (${spaeter.length})</summary>${zahltage(spaeter)}</details>`:''}</div></section>`:'';
 const block=(t,l,r='')=>l.length?`<section><h2><span>${t}</span><span>${r}</span></h2>${l.join('')}</section>`:'';
 const her=n=>n<=0?(n?'geplant':'heute'):n===1?'gestern':n<61?'vor '+n+' Tagen':n<730?'vor '+Math.round(n/30.4)+' Monaten':'vor '+Math.round(n/365)+' Jahren';
 const vz=v=>{const d=pd(v.date),no=ohneB(v.note||'').replace(/\s+/g,' ').slice(0,160),t=[+v.km?(+v.km).toLocaleString('de-DE')+' km':'',v.provider,v.files?.length?(v.files.length>1?v.files.length+' Anhänge':'1 Anhang'):''].filter(Boolean).join(' · ');
@@ -250,8 +258,8 @@ function zeig(){
   $('tabs').innerHTML=[['start','Übersicht','M5 5h14v15H5zM5 10h14M9 3v4M15 3v4'],...Object.entries(K).map(([k,v])=>[k,v[0],v[2]])].map(([k,t,p])=>`<button data-t="${k}" ${k===tab?'aria-current="page"':''}>${ic(p)}${t}</button>`).join('');
   const mit=fil.flatMap(x=>termine(x).map(f=>({x,f}))).sort((p,q)=>p.f.d-q.f.d);
   $('jahr').hidden=tab!=='start';$('neu').setAttribute('aria-label',doku()&&sub!=='fristen'?sub==='akte'?'Neue Info':'Neue Doku':'Neuer Eintrag');
-  if(tab==='start'){const h=heute();$('jahr').innerHTML=Array.from({length:12},(_,i)=>{const d=new Date(h.getFullYear(),h.getMonth()+i,1),k=iso(d).slice(0,7),l=mit.filter(o=>iso(o.f.d).slice(0,7)===k);
-    return`<button data-m="${k}" class="${l.length?farbe(tage(l[0].f.d)):'leer'}" aria-pressed="${mon===k}" aria-label="${d.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}: ${l.length} Einträge"><b>${d.toLocaleDateString('de-DE',{month:'short'}).replace('.','').slice(0,3)}</b><span>${l.length||'–'}</span></button>`}).join('')}
+  if(tab==='start'){const h=heute();$('jahr').innerHTML=Array.from({length:12},(_,i)=>{const d=new Date(h.getFullYear(),h.getMonth()+i,1),k=iso(d).slice(0,7),l=mit.filter(o=>iso(o.f.d).slice(0,7)===k),fi=l.find(o=>o.f.was!=='Abbuchung');
+    return`<button data-m="${k}" class="${fi?farbe(tage(fi.f.d)):l.length?'':'leer'}" aria-pressed="${mon===k}" aria-label="${d.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}: ${l.length} Einträge"><b>${d.toLocaleDateString('de-DE',{month:'short'}).replace('.','').slice(0,3)}</b><span>${l.length||'–'}</span></button>`}).join('')}
   if(!bereit)return;
   let o='';
   const seg=doku()?`<div class="seg">${[['fristen','Fristen'],['verlauf','Verlauf'],['akte','Akte']].map(([k,t])=>`<button data-s="${k}" aria-pressed="${sub===k}">${t}</button>`).join('')}</div>`:'';
@@ -259,10 +267,12 @@ function zeig(){
   if(seg&&sub!=='fristen')o=sub==='akte'?akte():verlauf();
   else if(!X.length)o=(tab==='start'?kalZeile()+muellkarte():'')+`<div class="empty"><h2>Noch nichts eingetragen</h2><p class="soft">Fang mit dem an, was euch zuletzt durchgerutscht ist, zum Beispiel der TÜV oder ein Handyvertrag.</p></div>`;
   else if(tab==='start'){
-    if(mon){const l=mit.filter(q=>iso(q.f.d).slice(0,7)===mon);o=block(pd(mon+'-01').toLocaleDateString('de-DE',{month:'long',year:'numeric'}),l.map(q=>zeile(q.x,0,q.f)))||'<div class="empty"><p>In diesem Monat steht nichts an.</p></div>';o+='<button class="btn" id="allem">Alle Monate zeigen</button>'}
-    else{const g=(a,b)=>mit.filter(q=>{const n=tage(q.f.d);return n>=a&&n<=b}).map(q=>zeile(q.x,0,q.f)),s=fil.reduce((t,x)=>t+monat(x),0);
-      o=kalZeile()+muellkarte()+(block('Überfällig',g(-1e9,-1))+block('In den nächsten 30 Tagen',g(0,30))+block('In den nächsten 3 Monaten',g(31,92))+block('Hat noch Zeit',g(93,1e9))||'<div class="empty"><p>Für diese Auswahl steht nichts an.</p></div>');
-      o+=`<button class="li" id="zuk"><i>${ic(K.kosten[2])}</i><span class="m"><b>Fixkosten im Monat</b><small>Jahresbeiträge anteilig</small></span><span class="e"><b>${eur(s)}</b></span></button>`}
+    const geldQ=mit.filter(q=>q.f.was==='Abbuchung'),fr=mit.filter(q=>q.f.was!=='Abbuchung'),zwei=(a,b)=>a&&b?`<div class="zwei"><div>${a}</div><div>${b}</div></div>`:a+b,leer=t=>`<div class="empty"><p>${t}</p></div>`;
+    if(mon){const m=q=>iso(q.f.d).slice(0,7)===mon,n=pd(mon+'-01').toLocaleDateString('de-DE',{month:'long',year:'numeric'});
+      o=(zwei(block('Fristen im '+n,fr.filter(m).map(q=>zeile(q.x,0,q.f))),zahlungen('Abbuchungen im '+n,geldQ.filter(m)))||leer('In diesem Monat steht nichts an.'))+'<button class="btn" id="allem">Alle Monate zeigen</button>'}
+    else{const g=(a,b)=>fr.filter(q=>{const n=tage(q.f.d);return n>=a&&n<=b}).map(q=>zeile(q.x,0,q.f)),s=fil.reduce((t,x)=>t+monat(x),0);
+      const fl=block('Überfällig',g(-1e9,-1))+block('Fristen in den nächsten 30 Tagen',g(0,30))+block('Fristen in den nächsten 3 Monaten',g(31,92))+block('Hat noch Zeit',g(93,1e9));
+      o=kalZeile()+zwei(muellkarte()+(fl||leer('Keine Fristen für diese Auswahl.')),zahlungen('Abbuchungen, 30 Tage',geldQ.filter(q=>tage(q.f.d)<=30),geldQ.filter(q=>tage(q.f.d)>30))+`<button class="li" id="zuk"><i>${ic(K.kosten[2])}</i><span class="m"><span class="z"><b>Fixkosten im Monat</b><b class="re">${eur(s)}</b></span><span class="z"><small>Jahresbeiträge anteilig</small></span></span></button>`)}
   }else if(tab==='kosten'){
     const l=fil.filter(x=>monat(x)>0).sort((p,q)=>monat(q)-monat(p)),s=l.reduce((t,x)=>t+monat(x),0),kt2={};l.forEach(x=>kt2[x.cat||'Sonstiges']=(kt2[x.cat||'Sonstiges']||0)+monat(x));if(kat&&!kt2[kat])kat='';const lk=kat?l.filter(x=>(x.cat||'Sonstiges')===kat):l;
     const ks=Object.entries(kt2).sort((p,q)=>q[1]-p[1]),nz=P.filter(p=>p.zahlt).length,su=w=>l.filter(x=>x.who===w).reduce((t,x)=>t+monat(x),0);
