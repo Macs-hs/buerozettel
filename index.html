@@ -59,7 +59,9 @@ nav button{font-size:13px;font-weight:600;color:var(--soft);display:flex;flex-di
 <main class="w"><div id="liste"><p class="soft">Einträge werden geladen …</p></div></main>
 <button class="btn p" id="neu" aria-label="Neuer Eintrag"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><nav aria-label="Bereiche"><div id="tabs"></div></nav>
 <style>
-dialog{border:0;border-radius:24px;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 20px));max-height:92dvh;padding:18px;overflow:auto}dialog:focus{outline:0}dialog::backdrop{background:#0007}
+dialog{border:0;border-radius:24px;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 20px));max-height:92dvh;padding:18px;overflow:auto}dialog:focus{outline:0}dialog h2{padding-right:54px;overflow-wrap:anywhere}
+.xzu{position:sticky;top:0;z-index:3;display:grid;place-items:center;width:44px;height:44px;margin:-6px -4px -38px auto;border-radius:50%;background:var(--face);box-shadow:var(--up1)}
+dialog::backdrop{background:#0007}
 form{display:grid;gap:14px}label,legend{font-weight:600;font-size:15px}label>input,label>select,label>textarea{display:block;width:100%;margin-top:4px;font-weight:500;font-size:16px;min-height:46px;border:1px solid light-dark(#8a8f93,#7d8387);background:var(--bg);box-shadow:var(--in);border-radius:14px;padding:8px 13px}
 fieldset{border:0;padding:0;margin:0}.ch{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}.ch label{position:relative}.ch input{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
 .ch span{display:flex;align-items:center;min-height:44px;padding:4px 14px;border-radius:22px;background:var(--face);box-shadow:var(--up1);font-weight:500}.ch input:checked+span{background:var(--on);color:var(--onon);box-shadow:none}.ch input:focus-visible+span{outline:3px solid var(--on);outline-offset:2px}
@@ -218,6 +220,8 @@ async function sichern(x,text,alt){if(!db||!bereit){toast('Speichern geht gerade
 async function weg(x){try{await db.doc(ort(x)).delete();toast('Gelöscht',()=>sichern(x,'Wieder da'));putz(x.files);return true}catch{toast('Löschen hat nicht geklappt.')}}
 /* ---------- Eintrag bearbeiten ---------- */
 const D=$('dlg');
+/* Jedes Fenster bekommt oben rechts ein x, das beim Scrollen stehen bleibt */
+new MutationObserver(()=>{if(!D.firstElementChild||D.querySelector('.xzu'))return;const b=document.createElement('button');b.type='button';b.className='xzu';b.dataset.a='zu';b.setAttribute('aria-label','Schließen');b.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';D.prepend(b)}).observe(D,{childList:true});
 /* Beim Öffnen kein Feld anwählen, sonst springt auf dem Handy sofort die Tastatur auf */
 D.showModal=()=>{const f=D.firstElementChild;if(f)f.inert=true;HTMLDialogElement.prototype.showModal.call(D);if(f)f.inert=false;D.focus();D.scrollTop=0};
 let E=null;
