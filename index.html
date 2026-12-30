@@ -156,7 +156,7 @@ const eurE=n=>n.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 /* ---------- Zustand ---------- */
 const K={vertrag:['Verträge','Vertrag','M6 3h9l4 4v14H6zM9 12h7M9 16h5'],kosten:['Kosten','Fixkosten','M17 6.5A7 7 0 1 0 17 17.500M4 10.500h9M4 14h8'],geraet:['Auto, Haus','Auto, Gerät oder Haus','M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2'],gesund:['Gesundheit','Impfung oder Vorsorge','M12 20s-8-4.800-8-10.500A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.500C20 15.200 12 20 12 20z']};
 const ic=p=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
-const KAT=['Wohnen','Energie','Versicherung','Internet und Handy','Auto','Abos','Sport und Verein','Kontoführung','Sparen','Sonstiges'],EV={28:'alle 4 Wochen',1:'pro Monat',3:'pro Quartal',6:'pro Halbjahr',12:'pro Jahr'};
+const KAT=['Wohnen','Energie','Versicherung','Internet und Handy','Auto','Mobilität','Abos','Sport und Verein','Kontoführung','Sparen','Sonstiges'],EV={28:'alle 4 Wochen',1:'pro Monat',3:'pro Quartal',6:'pro Halbjahr',12:'pro Jahr'};
 const AS=BZ.drive,KB=BZ.kalender;let db=null,V=[],sub='fristen',KZ={wer:{},mehr:[],ids:{},bei:{}},M=[],A=[],au='',X=[],P=[{id:'a',name:'Ich',zahlt:true},{id:'b',name:'Meine Frau',zahlt:true}],PE=[],tab='start',F=[],mon=null,bereit=false,tt,AN={folge:[],haus:'',tab:''},arc=false,kat='';
 /* Eigene Reihenfolge und Namen unter „Auto, Haus“. Was dort noch nicht einsortiert ist, kommt vor die Sammelgruppe 'h' */
 const hausN=(std='Haus und Geräte')=>AN.haus||std;
