@@ -7,3 +7,5 @@ window.BZ_CONFIG = {
   messagingSenderId: "986237802750",
   appId: "1:986237802750:web:6d889da1676382f2472daf"
 };
+/* Adresse der Cloudflare-Verbindung (server/worker.js). Leer: Drive und Kalender werden etwa stündlich neu verbunden. */
+window.BZ_SERVER = "";

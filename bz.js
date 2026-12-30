@@ -93,17 +93,33 @@ window.BZ = (() => {
 
   /* ---------- Google-Dienste ----------
      Das Konto für Drive und Kalender darf ein anderes sein als das der Anmeldung. Darum läuft die Erlaubnis über eine
-     zweite, kurzlebige Anmeldung, die die eigentliche nicht berührt. Sie gilt etwa eine Stunde und nur in diesem Fenster. */
+     zweite, kurzlebige Anmeldung, die die eigentliche nicht berührt. Sie gilt etwa eine Stunde und nur in diesem Fenster.
+     Ist in config.js eine Cloudflare-Verbindung eingetragen, bleibt die Erlaubnis dauerhaft: Verschlüsselt liegt sie dann
+     unter zugang/, und nur der Worker kann daraus kurze Zugänge machen. */
+  const SERVER = String(window.BZ_SERVER || '').trim().replace(/\/+$/, '');
+  async function server(weg, daten) {
+    let a; try { a = await fetch(SERVER + weg, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await user.getIdToken() }, body: JSON.stringify(daten) }) } catch { throw fehler('netz') }
+    const j = await a.json().catch(() => ({})); if (!a.ok) throw fehler(j.f || 'server-' + a.status); return j;
+  }
   const API = 'https://www.googleapis.com/', ORDNER = 'application/vnd.google-apps.folder';
   const fehler = (code, message = '') => Object.assign(new Error(message || code), { code }), warte = ms => new Promise(r => setTimeout(r, ms));
   let zweit = null;
   function verbindung(kennung, rechte) {
     const key = 'bz-' + kennung, sitz = v => { try { return v === undefined ? JSON.parse(sessionStorage.getItem(key)) : v ? sessionStorage.setItem(key, JSON.stringify(v)) : sessionStorage.removeItem(key) } catch { return null } };
-    let pass = sitz() || null;
+    let pass = sitz() || null, fest = null, holt = null;
+    const gilt = () => !!pass && pass.bis > Date.now();
+    const holen = () => holt ||= (async () => {
+      const c = fest.c; try { const j = await server('/token', { c }); if (fest?.c !== c) return; pass = { t: j.t, mail: j.mail, bis: Date.now() + (j.sek - 300) * 1000 }; sitz(pass) }
+      catch (e) { if (!['weg', 'ungueltig'].includes(e.code)) throw e; zugangSetzen(kennung, null).catch(() => { }); v.setz(null); throw fehler('neu-verbinden') }
+    })().finally(() => holt = null);
     const v = {
-      bereit: () => !!pass && pass.bis > Date.now(), get mail() { return pass?.mail || '' }, beimTrennen: () => { },
+      bereit: () => gilt() || !!fest, get mail() { return fest?.mail || pass?.mail || '' }, get fest() { return !!fest },
+      /* Dauerhaften Zugang übernehmen oder vergessen */
+      setz(z) { if (z?.c === fest?.c) return false; if (fest || (z && pass?.mail !== z.mail)) v.trennen(); fest = z || null; return true },
+      async loesen() { const z = fest; v.setz(null); v.trennen(); if (z) { await zugangSetzen(kennung, null); /* Google widerruft immer das ganze Konto: nur, wenn der andere Dienst es nicht auch nutzt */ if (!Object.values(zugang).some(q => q.mail === z.mail)) await server('/trennen', { c: z.c }).catch(() => { }) } }, beimTrennen: () => { },
       trennen() { pass = null; sitz(null); v.beimTrennen() },
       async verbinden(anderes) {
+        if (SERVER) { const j = await server('/start', { d: kennung, mail: merk(key + '-mail') || '', anderes: !!anderes }); location.assign(j.url); return new Promise(() => { }) }
         zweit ||= au.initializeAuth(ap.initializeApp(window.BZ_CONFIG, 'google'), { persistence: au.inMemoryPersistence, popupRedirectResolver: au.browserPopupRedirectResolver });
         zweit.languageCode = 'de';
         const p = new au.GoogleAuthProvider(), mail = merk(key + '-mail'); rechte.forEach(q => p.addScope('https://www.googleapis.com/auth/' + q));
@@ -115,11 +131,11 @@ window.BZ = (() => {
       },
       async ruf(url, o = {}) {
         for (let n = 0; ; n++) {
-          if (!v.bereit()) throw fehler('neu-verbinden');
+          if (!gilt()) { if (!fest) throw fehler('neu-verbinden'); await holen(); if (!gilt()) throw fehler('neu-verbinden') }
           let a; try { a = await fetch(url.startsWith('http') ? url : API + url, { ...o, headers: { Authorization: 'Bearer ' + pass.t, ...o.headers } }) } catch { throw fehler('netz') }
           if (a.ok) return a;
           const j = await a.json().catch(() => null), g = JSON.stringify(j?.error || '');
-          if (a.status === 401) { v.trennen(); throw fehler('neu-verbinden') }
+          if (a.status === 401) { v.trennen(); if (fest && n < 1) continue; throw fehler('neu-verbinden') }
           if (/accessNotConfigured|SERVICE_DISABLED/.test(g)) throw fehler('api-aus');
           if (/insufficientPermissions|insufficient authentication scopes|SCOPE_INSUFFICIENT/i.test(g)) { v.trennen(); throw fehler('kein-zugriff') }
           if (/storageQuotaExceeded/.test(g)) throw fehler('voll');
@@ -130,6 +146,20 @@ window.BZ = (() => {
     };
     return v;
   }
+
+  /* Dauerhafte Zugänge dieses Kontos. Sie sind verschlüsselt und nützen nur diesem Konto zusammen mit dem Worker */
+  let zugang = {}, beiZugang = () => { }, zugangDa; const zugangBereit = new Promise(r => zugangDa = r);
+  const zugangSetzen = (d, z) => { const n = { ...zugang }; if (z) n[d] = z; else delete n[d]; zugang = n; return db.doc('zugang/' + user.uid).set(n) };
+  /* Rückkehr von Google: Ergebnis steht hinter dem # und wird sofort aus der Adresse entfernt */
+  const rueck = (() => {
+    const m = /^#verbunden=([\w-]+)$/.exec(location.hash), KEY = 'bz-rueck'; let o = null;
+    try {
+      if (m) { o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); sessionStorage.setItem(KEY, JSON.stringify(o)); history.replaceState(null, '', location.pathname) }
+      else o = JSON.parse(sessionStorage.getItem(KEY));
+    } catch { }
+    return { o, weg: () => { try { sessionStorage.removeItem(KEY) } catch { } } };
+  })();
+  addEventListener('pageshow', e => { if (e.persisted) location.reload() });
 
   /* ---------- Google Drive ---------- */
   const DV = verbindung('drive', ['drive.file']), ruf = DV.ruf, ordner = new Map(); let konten = [];
@@ -163,7 +193,7 @@ window.BZ = (() => {
   }
   const fehlt = f => f.von && DV.bereit() && f.von === DV.mail && konten.some(m => m !== f.von && !f.fuer?.includes(m));
   const drive = {
-    bereit: DV.bereit, verbinden: DV.verbinden, trennen: DV.trennen, teilen, fehlt, upload: hochladen, get mail() { return DV.mail },
+    bereit: DV.bereit, verbinden: DV.verbinden, trennen: DV.trennen, loesen: DV.loesen, dauer: !!SERVER, get fest() { return DV.fest }, teilen, fehlt, upload: hochladen, get mail() { return DV.mail },
     /* In den Papierkorb, nicht endgültig */
     delete: id => ruf('drive/v3/files/' + encodeURIComponent(id), { ...json({ trashed: true }), method: 'PATCH' }),
     link: id => `https://drive.google.com/file/d/${encodeURIComponent(id)}/view` + (user?.email ? '?authuser=' + encodeURIComponent(user.email) : '')
@@ -172,7 +202,7 @@ window.BZ = (() => {
      Die App erkennt ihre Termine an einem unsichtbaren Kennzeichen und fasst nur diese an. */
   const KV = verbindung('kalender', ['calendar.events', 'calendar.calendarlist.readonly']), ort = (k, e) => `calendar/v3/calendars/${encodeURIComponent(k)}/events${e ? '/' + e : ''}`;
   const kalender = {
-    bereit: KV.bereit, verbinden: KV.verbinden, trennen: KV.trennen, get mail() { return KV.mail },
+    bereit: KV.bereit, verbinden: KV.verbinden, trennen: KV.trennen, loesen: KV.loesen, dauer: !!SERVER, get fest() { return KV.fest }, get mail() { return KV.mail },
     /* Alle Kalender, in die dieses Konto schreiben darf */
     liste: async () => ((await (await KV.ruf('calendar/v3/users/me/calendarList?minAccessRole=writer&maxResults=250')).json()).items || []).map(k => ({ id: k.id, name: k.summaryOverride || k.summary || k.id })),
     /* Einen Kalender auf den Stand der App bringen. soll: [{ key, h, termin }]. Vergangenes bleibt stehen */
@@ -200,6 +230,16 @@ window.BZ = (() => {
     if (!da && !s.metadata.fromCache && user?.email) { da = true; if (!konten.includes(user.email)) db.doc('konten/' + user.uid).set({ mail: user.email }).catch(() => { }) }
   }, () => { }) });
 
+  if (SERVER) da.then(() => db.doc('zugang/' + user.uid).onSnapshot(s => {
+    zugang = s.exists ? s.data() : {}; const neu = [DV.setz(zugang.drive), KV.setz(zugang.kalender)].some(Boolean);
+    if (!s.metadata.fromCache) zugangDa(); if (neu) beiZugang();
+  }, () => { }));
+  /* Ergebnis der Rückkehr: null, { d } oder { d, f } */
+  const rueckkehr = !SERVER || !rueck.o ? Promise.resolve(null) : da.then(() => zugangBereit).then(async () => {
+    const { d, c, mail, f } = rueck.o, v = d === 'drive' ? DV : KV; rueck.weg(); if (f || !c) return { d, f: f || 'google' };
+    try { const j = await server('/token', { c }); if (j.d !== d) throw fehler('ungueltig'); await zugangSetzen(d, { c, mail }); v.setz({ c, mail }); merk('bz-' + d + '-mail', mail); return { d } } catch (e) { return { d, f: e.code || 'google' } }
+  });
+
   /* ---------- Abmelden und Installieren ---------- */
   async function abmelden() {
     gesperrt = true; DV.trennen(); KV.trennen(); await au.signOut(auth);
@@ -212,7 +252,7 @@ window.BZ = (() => {
   document.body.append(box); tor('Einen Moment …'); start();
   return {
     use: async n => { if (n === 'db') { await da; return db } return n === 'downloads' ? downloads : null },
-    drive, kalender, abmelden, get mail() { return user?.email || '' }, get installierbar() { return !!install },
+    drive, kalender, rueckkehr, set beiZugang(f) { beiZugang = f }, abmelden, get mail() { return user?.email || '' }, get installierbar() { return !!install },
     installieren: async () => { const i = install; install = null; await i?.prompt() }
   };
 })();

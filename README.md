@@ -5,6 +5,7 @@ Private Haushalts-App für Fristen, Verträge, Fixkosten, Autos, Gesundheit und 
 - `index.html`: die App
 - `bz.js`: Anmeldung und Daten über Firebase, Anhänge über Google Drive, Fristen über Google Kalender
 - `config.js`: Zugangsdaten des Firebase-Projekts (nicht geheim)
+- `server/worker.js`: Cloudflare Worker, der Drive und Kalender dauerhaft verbunden hält. Er speichert nichts und braucht vier Einstellungen: `GOOGLE_ID`, `GOOGLE_GEHEIM`, `SCHLUESSEL` (mindestens 32 zufällige Zeichen), `ERLAUBT` (Adressen mit Komma). Geheimnisse gehören nur nach Cloudflare, nie hierher
 - `sw.js`, `manifest.webmanifest`: Installation und Start ohne Netz
 - `firestore.rules`: Vorlage für die Zugriffsregeln, ohne echte Adressen
 
