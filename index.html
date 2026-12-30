@@ -54,10 +54,10 @@ main{padding-top:20px}section{margin-bottom:24px}section>h2{margin-bottom:10px;d
 nav{position:fixed;inset:auto 0 0;background:var(--bg);box-shadow:0 -1px 0 var(--hi),0 -5px 14px var(--sh);z-index:2;padding-bottom:env(safe-area-inset-bottom,0px)}
 nav div{padding:5px;max-width:920px;margin:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 nav button{font-size:13px;font-weight:600;color:var(--soft);display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0}nav button[aria-current=page]{color:var(--ink);box-shadow:var(--in);border-radius:16px}
-#neu{position:fixed;right:max(16px,calc(50vw - 444px));bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:2;height:56px;border-radius:28px;padding:0 22px;box-shadow:inset 0 1px 1px #ffffff40,3px 5px 12px var(--sh)}
+#neu{position:fixed;right:max(16px,calc(50vw - 444px));bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:2;width:58px;height:58px;border-radius:50%;padding:0;display:grid;place-items:center;box-shadow:inset 0 1px 1px #ffffff40,3px 5px 12px var(--sh)}
 </style>
 <main class="w"><div id="liste"><p class="soft">Einträge werden geladen …</p></div></main>
-<button class="btn p" id="neu">+ Eintrag</button><nav aria-label="Bereiche"><div id="tabs"></div></nav>
+<button class="btn p" id="neu" aria-label="Neuer Eintrag"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><nav aria-label="Bereiche"><div id="tabs"></div></nav>
 <style>
 dialog{border:0;border-radius:24px;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 20px));max-height:92dvh;padding:18px;overflow:auto}dialog:focus{outline:0}dialog::backdrop{background:#0007}
 form{display:grid;gap:14px}label,legend{font-weight:600;font-size:15px}label>input,label>select,label>textarea{display:block;width:100%;margin-top:4px;font-weight:500;font-size:16px;min-height:46px;border:1px solid light-dark(#8a8f93,#7d8387);background:var(--bg);box-shadow:var(--in);border-radius:14px;padding:8px 13px}
@@ -184,7 +184,7 @@ function zeig(){
   $('fil').innerHTML=ag?[['','Alle'],...[...A].sort((p,q)=>!!p.weg-!!q.weg||p.name.localeCompare(q.name,'de')).map(a=>[a.id,a.name]),['h','Haus, Geräte']].map(([w,t])=>`<button data-u="${esc(w)}" aria-pressed="${au===w}">${esc(t)}</button>`).join('')+'<button data-neu>+ Auto</button>':[['','Alle'],...leute()].map(([w,t])=>`<button data-w="${esc(w)}" aria-pressed="${w?F.includes(w):!F.length}">${esc(t)}</button>`).join('');
   $('tabs').innerHTML=[['start','Übersicht','M5 5h14v15H5zM5 10h14M9 3v4M15 3v4'],...Object.entries(K).map(([k,v])=>[k,v[0],v[2]])].map(([k,t,p])=>`<button data-t="${k}" ${k===tab?'aria-current="page"':''}>${ic(p)}${t}</button>`).join('');
   const mit=fil.flatMap(x=>termine(x).map(f=>({x,f}))).sort((p,q)=>p.f.d-q.f.d);
-  $('jahr').hidden=tab!=='start';$('neu').textContent=doku()&&sub!=='fristen'?sub==='akte'?'+ Info':'+ Doku':'+ Eintrag';
+  $('jahr').hidden=tab!=='start';$('neu').setAttribute('aria-label',doku()&&sub!=='fristen'?sub==='akte'?'Neue Info':'Neue Doku':'Neuer Eintrag');
   if(tab==='start'){const h=heute();$('jahr').innerHTML=Array.from({length:12},(_,i)=>{const d=new Date(h.getFullYear(),h.getMonth()+i,1),k=iso(d).slice(0,7),l=mit.filter(o=>iso(o.f.d).slice(0,7)===k);
     return`<button data-m="${k}" class="${l.length?farbe(tage(l[0].f.d)):'leer'}" aria-pressed="${mon===k}" aria-label="${d.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}: ${l.length} Einträge"><b>${d.toLocaleDateString('de-DE',{month:'short'}).replace('.','').slice(0,3)}</b><span>${l.length||'–'}</span></button>`}).join('')}
   if(!bereit)return;
