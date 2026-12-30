@@ -37,3 +37,4 @@ Einstellungen → Daten importieren. Der Text ist JSON, alle Listen sind freiwil
 - `cat`: Wohnen, Energie, Versicherung, Internet und Handy, Auto, Abos, Sport und Verein, Sparen, Sonstiges.
 - `area` im Verlauf: geraet oder gesund.
 - Autos und alle Einträge können `note` haben. Mit `"vorschlag": true` ist eine Zeile in der Vorschau erst einmal nicht angehakt.
+- Einträge im `verlauf` mit `"akte": true` sind dauerhafte Infos und brauchen kein Datum, nur `title` und `note`.
