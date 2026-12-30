@@ -108,27 +108,29 @@ const fd=d=>d.toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'nume
 const vor=(d,f)=>{const n=parseInt(f)||0;return /w$/.test(f)?addD(d,-7*n):addM(d,-n)};
 /* Kündigungsfrist: erst Laufzeitende, dann Frist abziehen. Ist sie vorbei und verlängert sich der Vertrag, zählt die nächste Laufzeit. */
 const auto=o=>o?A.find(a=>a.id===o||a.name.toLowerCase()===String(o).toLowerCase()||a.frueher?.includes(o)):null,wagenA=o=>{const a=auto(o);return a&&a.art!=='ding'?a:null},oname=o=>auto(o)?.name||o||'';
+/* Zahlungsrhythmus in Monaten, nur 28 steht für 28 Tage (alle 4 Wochen) */
+const schritt=(d,k,e)=>e===28?addD(d,k*28):addM(d,k*e);
 function naechste(x){
   const d=pd(x.date);if(x.done||x.arch||!d||(x.kind==='geraet'&&auto(x.obj)?.weg))return null;const h=heute();
   if(x.kind==='vertrag'){
     if(x.cancelled||!+x.renew)return d>=h?{d,end:d,was:'Vertrag endet'}:null;
     for(let k=0;k<1200;k++){const end=addM(d,k*x.renew),f=vor(end,x.notice);if(f>=h)return{d:f,end,was:'Spätestens kündigen'}}
     return null}
-  if(x.kind==='kosten'){for(let k=0;k<1200;k++){const e=addM(d,k*(+x.every||1));if(e>=h)return{d:e,was:'Abbuchung'}}return null}
+  if(x.kind==='kosten'){for(let k=0;k<1200;k++){const e=schritt(d,k,+x.every||1);if(e>=h)return{d:e,was:'Abbuchung'}}return null}
   return{d,was:x.kind==='gesund'?'Termin fällig':'Fällig'}}
 /* Verträge haben neben der Kündigung auf Wunsch einen zweiten Termin: die nächste Abbuchung. Nach dem Vertragsende keine mehr */
 function abbuchung(x){const d=pd(x.pay);if(x.kind!=='vertrag'||!d||!(+x.amount>0)||!aktiv(x))return null;const h=heute(),ende=x.date&&(x.cancelled||!+x.renew)?pd(x.date):null;
-  for(let k=0;k<1200;k++){const e=addM(d,k*(+x.every||1));if(e>=h)return ende&&e>ende?null:{d:e,was:'Abbuchung',pay:true}}return null}
+  for(let k=0;k<1200;k++){const e=schritt(d,k,+x.every||1);if(e>=h)return ende&&e>ende?null:{d:e,was:'Abbuchung',pay:true}}return null}
 const termine=x=>[naechste(x),abbuchung(x)].filter(Boolean),vorlauf=(x,f)=>f.pay?[3]:x.lead||[];
 const aktiv=x=>!x.done&&!x.arch&&!(x.kind==='geraet'&&auto(x.obj)?.weg)&&!(x.kind==='vertrag'&&x.date&&(x.cancelled||!+x.renew)&&pd(x.date)<heute());
-const monat=x=>aktiv(x)&&+x.amount>0?x.amount/(+x.every||1):0;
+const monat=x=>aktiv(x)&&+x.amount>0?(+x.every===28?x.amount*13/12:x.amount/(+x.every||1)):0;
 const farbe=n=>n<=30?'r':n<=92?'y':'g';
 const wann=n=>n<0?(n===-1?'seit gestern':'seit '+-n+' Tagen'):n===0?'heute':n===1?'morgen':n<61?'in '+n+' Tagen':n<730?'in '+Math.round(n/30.4)+' Monaten':'in '+Math.round(n/365)+' Jahren';
 const eur=n=>n.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 /* ---------- Zustand ---------- */
 const K={vertrag:['Verträge','Vertrag','M6 3h9l4 4v14H6zM9 12h7M9 16h5'],kosten:['Kosten','Fixkosten','M17 6.5A7 7 0 1 0 17 17.500M4 10.500h9M4 14h8'],geraet:['Auto, Haus','Auto, Gerät oder Haus','M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2'],gesund:['Gesundheit','Impfung oder Vorsorge','M12 20s-8-4.800-8-10.500A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.500C20 15.200 12 20 12 20z']};
 const ic=p=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
-const KAT=['Wohnen','Energie','Versicherung','Internet und Handy','Auto','Abos','Sport und Verein','Sparen','Sonstiges'],EV={1:'pro Monat',3:'pro Quartal',6:'pro Halbjahr',12:'pro Jahr'};
+const KAT=['Wohnen','Energie','Versicherung','Internet und Handy','Auto','Abos','Sport und Verein','Sparen','Sonstiges'],EV={28:'alle 4 Wochen',1:'pro Monat',3:'pro Quartal',6:'pro Halbjahr',12:'pro Jahr'};
 const AS=BZ.drive,KB=BZ.kalender;let db=null,V=[],sub='fristen',KZ={wer:{},mehr:[],ids:{},bei:{}},M=[],A=[],au='',X=[],P=[{id:'a',name:'Ich',zahlt:true},{id:'b',name:'Meine Frau',zahlt:true}],PE=[],tab='start',F=[],mon=null,bereit=false,tt,AN={folge:[],haus:'',tab:''},arc=false;
 /* Eigene Reihenfolge und Namen unter „Auto, Haus“. Was dort noch nicht einsortiert ist, kommt vor die Sammelgruppe 'h' */
 const hausN=(std='Haus und Geräte')=>AN.haus||std;
@@ -337,7 +339,7 @@ function form(x){E=x;const v=x.kind==='vertrag',k=x.kind==='kosten',alt=X.find(q
   <label>Bezeichnung<input name="title" id="f-title" maxlength="80" value="${esc(x.title)}" placeholder="${v?'z. B. Handyvertrag':k?'z. B. Miete':x.kind==='geraet'?'z. B. TÜV':'z. B. Tetanus-Auffrischung'}"></label>
   ${geld&&A.length?`<label>${A.some(a=>a.art==='ding')?'Gehört zu etwas?':'Gehört zu einem Auto?'}<select name="auto" id="f-auto">${opt([['','Nein'],...autos(x)],auto(x.obj)?.id||'')}</select></label>`:''}
   ${v?`<label>Anbieter<input name="provider" id="f-prov" maxlength="60" value="${esc(x.provider)}"></label>`:''}
-  ${geld?`<div class="two"><label>Betrag in Euro<input name="amountText" id="f-am" inputmode="decimal" value="${esc(x.amountText??(x.amount?String(x.amount.toFixed(2)).replace('.',','):''))}"></label><label>Zahlung<select name="every" id="f-ev">${opt(Object.entries(EV),x.every||1)}</select></label></div><label>Kategorie<select name="cat" id="f-cat">${opt(KAT.map(c=>[c,c]),x.cat||'Sonstiges')}</select></label>`:''}
+  ${geld?`<div class="two"><label>Betrag in Euro<input name="amountText" id="f-am" inputmode="decimal" value="${esc(x.amountText??(x.amount?String(x.amount.toFixed(2)).replace('.',','):''))}"></label><label>Zahlung<select name="every" id="f-ev">${opt([28,1,3,6,12].map(e=>[e,EV[e]]),x.every||1)}</select></label></div><label>Kategorie<select name="cat" id="f-cat">${opt(KAT.map(c=>[c,c]),x.cat||'Sonstiges')}</select></label>`:''}
   ${v?`<label>Nächste Abbuchung (freiwillig)<input type="date" name="pay" id="f-pay" value="${esc(x.pay)}"></label><p class="soft" style="margin-top:-8px">Dann steht auch die Zahlung im Kalender, mit Erinnerung 3 Tage vorher.</p>`:''}
   <label>${v?'Laufzeit endet am':k?'Nächste Abbuchung (freiwillig)':'Fällig am'}<input type="date" name="date" id="f-date" value="${esc(x.date)}"></label>
   ${v?`<div class="two"><label>Kündigungsfrist<select name="notice" id="f-no">${opt([['0m','keine'],['2w','2 Wochen'],['4w','4 Wochen'],['1m','1 Monat'],['6w','6 Wochen'],['2m','2 Monate'],['3m','3 Monate'],['6m','6 Monate']],x.notice||'1m')}</select></label><label>Verlängert sich<select name="renew" id="f-re">${opt([[0,'gar nicht'],[1,'um 1 Monat'],[3,'um 3 Monate'],[6,'um 6 Monate'],[12,'um 1 Jahr'],[24,'um 2 Jahre']],x.renew??12)}</select></label></div>`:''}
@@ -531,7 +533,7 @@ function impLies(roh,zu={}){let j;const t=roh.trim().replace(/^```\w*\s*|\s*```$
     return JSON.stringify(y)===JSON.stringify(alt)?[x,true]:[y,{neu:true,alt}]});
   for(const o of liste('eintraege'))zeile(K[o?.kind]?.[1]||'Eintrag',o,(o,title)=>{const kind=aus(o.kind,Object.keys(K)),g=kind==='vertrag'||kind==='kosten',a=o.obj&&wagen(o.obj);if(o.obj&&!a&&g)throw`Auto „${o.obj}“ gibt es nicht`;
     const x={id:id('e'),kind,title,who:a&&kind==='geraet'?a.who||'g':wem(o.who),obj:a?a.id:kind==='geraet'?txt(o.obj,40):'',date:dat(o.date,!g),note:txt(o.note,600),lead:(Array.isArray(o.lead)?o.lead:[30,3]).filter(t=>[60,30,14,3].includes(t))};
-    if(g){x.amount=num(o.amount);x.every=aus(o.every,[1,3,6,12],1);x.cat=KAT.includes(o.cat)?o.cat:'Sonstiges';if(kind==='kosten'&&!x.amount)throw'Betrag fehlt'}
+    if(g){x.amount=num(o.amount);x.every=aus(o.every,[1,3,6,12,28],1);x.cat=KAT.includes(o.cat)?o.cat:'Sonstiges';if(kind==='kosten'&&!x.amount)throw'Betrag fehlt'}
     if(kind==='vertrag'){x.pay=dat(o.pay);x.provider=txt(o.provider,60);x.notice=aus(o.notice,['0m','2w','4w','1m','6w','2m','3m','6m'],'1m');x.renew=aus(o.renew,[0,1,3,6,12,24],12);if(o.cancelled===true)x.cancelled=true}
     if(!g)x.repeat=aus(o.repeat,[0,1,3,6,12,24,36,60,120],0);
     return[x,X.some(q=>q.kind===kind&&kl(q.title)===kl(title)&&q.who===x.who&&(auto(q.obj)?.id||kl(q.obj))===(a?a.id:kl(x.obj)))]});
