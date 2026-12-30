@@ -38,3 +38,7 @@ Einstellungen → Daten importieren. Der Text ist JSON, alle Listen sind freiwil
 - `area` im Verlauf: geraet oder gesund.
 - Autos und alle Einträge können `note` haben. Mit `"vorschlag": true` ist eine Zeile in der Vorschau erst einmal nicht angehakt.
 - Einträge im `verlauf` mit `"akte": true` sind dauerhafte Infos und brauchen kein Datum, nur `title` und `note`.
+
+## Export
+
+Einstellungen → Daten exportieren. „Sicherung“ ist eine JSON-Datei mit allen Daten (`"sicherung"`), die sich über den Import wieder einlesen lässt: Es wird nur angelegt, was fehlt. „Tabelle“ ist eine CSV-Datei für Excel. Anhänge bleiben in Google Drive und stehen als Link darin.

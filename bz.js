@@ -86,8 +86,8 @@ window.BZ = (() => {
     doc: p => ({ set: schreib(d => fs.setDoc(pfad(p), d)), delete: schreib(() => fs.deleteDoc(pfad(p))), onSnapshot: (ok, no) => horch(() => pfad(p), eins, ok, no) }),
     collection: c => ({ onSnapshot: (ok, no) => horch(() => fs.collection(store, ...BASE, c), s => ({ metadata: meta(s), docs: s.docs.map(eins) }), ok, no) })
   };
-  const downloads = { save: async ({ filename, data }) => {
-    const u = URL.createObjectURL(new Blob([data], { type: 'text/calendar;charset=utf-8' })), a = document.createElement('a');
+  const downloads = { save: async ({ filename, data, type }) => {
+    const u = URL.createObjectURL(new Blob([data], { type: type || 'text/calendar;charset=utf-8' })), a = document.createElement('a');
     a.href = u; a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
   } };
 

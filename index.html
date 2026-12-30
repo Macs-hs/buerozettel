@@ -14,7 +14,7 @@
 --in:inset 2px 3px 6px var(--sh),inset -2px -2px 5px var(--hi);--face:linear-gradient(160deg,light-dark(#fafbfb,#3a3d40),light-dark(#e6e8e8,#2d3032))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:104px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(152px + env(safe-area-inset-bottom,0px))}
 h1,h2,h3,p{margin:0}h1{font:600 32px/1.05 Inter,system-ui,sans-serif}h2{font:600 18px/1.2 Inter,system-ui,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;min-height:44px}
 :focus-visible{outline:3px solid var(--on);outline-offset:2px}[hidden]{display:none!important}
@@ -59,8 +59,8 @@ nav button{font-size:13px;font-weight:600;color:var(--soft);display:flex;flex-di
 <main class="w"><div id="liste"><p class="soft">Einträge werden geladen …</p></div></main>
 <button class="btn p" id="neu" aria-label="Neuer Eintrag"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><nav aria-label="Bereiche"><div id="tabs"></div></nav>
 <style>
-dialog{border:0;border-radius:24px;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 20px));max-height:92dvh;padding:18px;overflow:auto}dialog:focus{outline:0}dialog h2{padding-right:54px;overflow-wrap:anywhere}
-.xzu{position:sticky;top:0;z-index:3;display:grid;place-items:center;width:44px;height:44px;margin:-6px -4px -38px auto;border-radius:50%;background:var(--face);box-shadow:var(--up1)}
+dialog{border:0;border-radius:24px;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 20px));max-height:92dvh;padding:0 18px 18px;overflow:auto}dialog:focus{outline:0}.kz{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -18px 6px;padding:12px 18px;background:var(--bg)}.kz h2{overflow-wrap:anywhere}
+.xzu{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-left:auto;border-radius:50%;background:var(--face);box-shadow:var(--up1)}
 dialog::backdrop{background:#0007}
 form{display:grid;gap:14px}label,legend{font-weight:600;font-size:15px}label>input,label>select,label>textarea{display:block;width:100%;margin-top:4px;font-weight:500;font-size:16px;min-height:46px;border:1px solid light-dark(#8a8f93,#7d8387);background:var(--bg);box-shadow:var(--in);border-radius:14px;padding:8px 13px}
 fieldset{border:0;padding:0;margin:0}.ch{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}.ch label{position:relative}.ch input{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
@@ -74,6 +74,23 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
 .bz{display:flex;gap:8px;align-items:center;margin-top:10px}.bz label{flex:1}.bz label>input{margin:0}.bz .btn{width:44px;height:44px;padding:0;display:grid;place-items:center;flex:none}.btn:disabled{opacity:.35;box-shadow:none;cursor:default}
 .up{position:relative;display:inline-flex;align-items:center;min-height:44px;margin-top:8px}.up input{position:absolute;inset:0;opacity:0;margin:0;padding:0;width:100%;height:100%;cursor:pointer}.up:focus-within{outline:3px solid var(--on);outline-offset:2px}
 #toast{position:fixed;left:16px;right:16px;bottom:148px;margin:auto;width:fit-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:16px;padding:4px 16px;display:flex;align-items:center;gap:14px;z-index:5;min-height:48px}#toast button{font-weight:600;text-decoration:underline}
+</style>
+<style>
+@media(hover:hover){.li:hover,.btn:not(:disabled):hover{filter:brightness(1.04)}}
+/* ---------- Computer: Menü links, Inhalt über die ganze Breite ---------- */
+@media(min-width:1000px){
+body{padding:0 0 60px 232px}.w{max-width:1560px;padding-inline:36px}header{padding-top:30px}main{padding-top:28px}
+nav{inset:0 auto 0 0;width:232px;box-shadow:1px 0 0 var(--hi),5px 0 14px var(--sh);padding:0}nav div{display:flex;flex-direction:column;gap:6px;padding:32px 16px}
+nav div::before{content:"Bürozettel";font:600 22px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.01em;padding:0 14px 20px}
+nav button{flex-direction:row;gap:14px;font-size:16px;padding:12px 14px;text-align:left}nav button svg{flex:none}nav button:hover{color:var(--ink)}
+#neu{z-index:3;left:170px;right:auto;top:25px;bottom:auto;width:44px;height:44px;min-height:0}#toast{left:248px;bottom:32px}
+section{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:16px;margin-bottom:32px}section>*{grid-column:1/-1}section>h2{margin-bottom:0}section>.li,section>.akte{grid-column:auto;margin:0}
+.mu{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+#liste>.li,details>.li{display:inline-flex;width:min(440px,100%);margin-right:16px;vertical-align:top}
+.seg{max-width:460px}dialog .seg{max-width:none}#liste>.sum{max-width:820px}#liste>.empty{max-width:820px}.sum dl{grid-template-columns:repeat(4,minmax(0,1fr))}
+#liste[data-seite=kosten]:has(>.sum){display:grid;grid-template-columns:minmax(340px,420px) minmax(0,1fr);gap:0 28px;align-items:start}#liste[data-seite=kosten]>*{grid-column:2}#liste[data-seite=kosten]>.sum{grid-column:1;grid-row:1/span 9;margin:0}#liste[data-seite=kosten] .sum dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+dialog{width:min(680px,calc(100vw - 40px));padding-inline:26px;padding-bottom:26px}.kz{margin-inline:-26px;padding:16px 26px 12px}
+}
 </style>
 <dialog id="dlg" tabindex="-1"></dialog><div id="toast" role="status" hidden></div>
 <script src="config.js"></script><script src="bz.js"></script>
@@ -223,7 +240,7 @@ function zeig(){
   else{o=kt+seg+o;if(auto(au)?.weg&&ag)o='<button class="btn" id="azu" data-arc style="margin-bottom:20px">Zurück zum Archiv</button>'+o;
     if(an&&!(tab==='start'&&mon))o+=`<button class="li" id="aauf"><i>${ic('M4 5h16v4H4zM6 9v10h12V9M10 13h4')}</i><span class="m"><b>Archiv</b><small>Erledigtes, Beendetes und nicht mehr Aktuelles</small></span><span class="e"><b>${an}</b></span></button>`}
   if([...X,...V,...A,...M].some(x=>x.sample))o+='<p class="soft" style="margin-top:16px">Es sind noch erfundene Beispieleinträge dabei. In den Einstellungen kannst du sie entfernen.</p>';
-  $('liste').innerHTML=o}
+  $('liste').dataset.seite=arc?'archiv':tab;$('liste').innerHTML=o}
 /* ---------- Speichern ---------- */
 function toast(t,undo){if(!t)return;clearTimeout(tt);const b=$('toast');b.innerHTML=`<span>${esc(t)}</span>${undo?'<button>Rückgängig</button>':''}`;b.hidden=false;if(undo)b.querySelector('button').onclick=()=>{b.hidden=true;undo()};tt=setTimeout(()=>b.hidden=true,7000)}
 const roh=({id,typ,...r})=>r;
@@ -235,8 +252,8 @@ async function sichern(x,text,alt){if(!db||!bereit){toast('Speichern geht gerade
 async function weg(x){try{await db.doc(ort(x)).delete();toast('Gelöscht',()=>sichern(x,'Wieder da'));putz(x.files);return true}catch{toast('Löschen hat nicht geklappt.')}}
 /* ---------- Eintrag bearbeiten ---------- */
 const D=$('dlg');
-/* Jedes Fenster bekommt oben rechts ein x, das beim Scrollen stehen bleibt */
-new MutationObserver(()=>{if(!D.firstElementChild||D.querySelector('.xzu'))return;const b=document.createElement('button');b.type='button';b.className='xzu';b.dataset.a='zu';b.setAttribute('aria-label','Schließen');b.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';D.prepend(b)}).observe(D,{childList:true});
+/* Jedes Fenster bekommt eine eigene Kopfzeile mit Titel und x. Sie bleibt beim Scrollen stehen, der Inhalt läuft darunter durch */
+new MutationObserver(()=>{if(!D.firstElementChild||D.querySelector('.xzu'))return;const b=document.createElement('button');b.type='button';b.className='xzu';b.dataset.a='zu';b.setAttribute('aria-label','Schließen');b.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';const k=document.createElement('div'),h=D.querySelector('h2');k.className='kz';if(h)k.append(h);k.append(b);D.prepend(k)}).observe(D,{childList:true});
 /* Beim Öffnen kein Feld anwählen, sonst springt auf dem Handy sofort die Tastatur auf */
 D.showModal=()=>{const f=D.firstElementChild;if(f)f.inert=true;HTMLDialogElement.prototype.showModal.call(D);if(f)f.inert=false;D.focus();D.scrollTop=0};
 let E=null;
@@ -385,6 +402,7 @@ const x=[...X,...V,...A,...M].find(q=>q.id===E?.id);
   if(a==='bauto'||a==='bding')return bsich().then(ok=>ok&&aform(aneu(a==='bding'?'ding':'')))
   if(a==='noch'){const n={...vneu(),area:x.area,who:x.who,title:x.title};delete n.obj;for(const k of['obj','provider'])if(x[k])n[k]=x[k];vform(n);D.scrollTop=0;return}
   if(a==='zu')D.close();
+  if(a==='xsich')sicherung();if(a==='xtab')tabelle();
   if(a==='inst'){D.close();BZ.installieren()}
   if(a==='ab')BZ.abmelden();
   if(a==='del'){D.close();weg(x)}
@@ -474,10 +492,34 @@ function kzu(){if(KB.bereit()){if(KL)return kzuEcht();return KB.liste().then(l=>
 function muellEv(){const h=heute(),l=M.flatMap(m=>abholung(m).map(d=>({m,d,a:addD(d,-1)}))).filter(o=>o.a>=h),c=s=>String(s).replace(/[\\;,]/g,q=>'\\'+q),t=d=>iso(d).replace(/-/g,''),st=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
   return l.flatMap(o=>['BEGIN:VEVENT',`UID:${o.m.id}-${t(o.d)}@buerozettel`,'DTSTAMP:'+st,`DTSTART:${t(o.a)}T190000`,`DTEND:${t(o.a)}T191500`,'SUMMARY:'+c(o.m.name+' rausstellen'),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+c(o.m.name+' rausstellen'),'TRIGGER:PT0M','END:VALARM','END:VEVENT'])}
 /* ---------- Import: Format steht in der README ---------- */
-let IM=null;
+let IM=null,VD=false;
+/* ---------- Export ---------- */
+const voll=()=>FR.size===5&&VD||(toast('Eure Einträge sind noch nicht vollständig geladen. Prüfe die Verbindung und versuche es gleich noch einmal.'),false);
+async function datei(name,typ,data){try{await DL.save({filename:name,data,type:typ});toast('Datei erstellt')}catch{toast('Die Datei wurde nicht gespeichert.')}}
+function sicherung(){if(!voll())return;const z=l=>Object.fromEntries(l.map(x=>[x.id,roh(x)]));
+  datei(`Buerozettel Sicherung ${iso(heute())}.json`,'application/json',JSON.stringify({buerozettel:1,erstellt:iso(heute()),sicherung:{personen:P,ansicht:AN,autos:z(A),eintraege:z(X),verlauf:z(V),muell:z(M)}},null,1))}
+function tabelle(){if(!voll())return;const D8=d=>d?`${p2(d.getDate())}.${p2(d.getMonth()+1)}.${d.getFullYear()}`:'',num=n=>+n?String(n).replace('.',','):'',li=x=>(x.files||[]).map(q=>`${q.name}: ${AS.link(q.id)}`).join('\n');
+  const c=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return/[";\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const l=[['Bereich','Bezeichnung','Gehört zu','Person','Datum','Nächster Termin','Was','Betrag','Zahlung','Kategorie','Anbieter','Kilometer','Notiz','Status','Anhänge']],an=(p,q)=>p.name.localeCompare(q.name,'de');
+  for(const a of[...A].sort(an))l.push([a.art==='ding'?'Eigener Bereich':'Auto',a.name,'',wer(a.who),D8(pd(a.ez)),'',a.ez?'Erstzulassung':'','','','','',num(a.km),[a.plate&&'Kennzeichen '+a.plate,a.note].filter(Boolean).join('\n'),a.weg?'Archiv':'aktiv',li(a)]);
+  for(const k in K)for(const x of X.filter(x=>x.kind===k).sort((p,q)=>String(p.title).localeCompare(q.title,'de'))){const n=naechste(x);l.push([K[k][0],x.title,oname(x.obj),wer(x.who),D8(pd(x.date)),n?D8(n.d):'',n?n.was:'',num(x.amount),x.amount?EV[x.every||1]:'',x.cat,x.provider,'',x.note,alteSache(x)||x.arch?'Archiv':x.done?'erledigt':x.cancelled?'gekündigt':aktiv(x)?'aktiv':'beendet',li(x)])}
+  for(const v of[...V].sort((p,q)=>String(q.date||'').localeCompare(String(p.date||''))))l.push([(v.akte?'Akte ':'Verlauf ')+K[v.area][0],v.title,oname(v.obj),wer(v.who),D8(pd(v.date)),'','',num(v.amount),'','',v.provider,num(v.km),v.note,alteSache(v)||v.arch?'Archiv':'',li(v)]);
+  for(const m of M){const d=abholung(m)[0];l.push(['Müll',m.name,'','','',D8(d),d?'Abholung':'','','','','','','','',''])}
+  datei(`Buerozettel ${iso(heute())}.csv`,'text/csv;charset=utf-8','\ufeff'+l.map(z=>z.map(c).join(';')).join('\r\n'))}
+/* Sicherung zurückholen: legt nur an, was fehlt. Vorhandenes bleibt unangetastet */
+function sichLies(q){const neu=[],da=[],falsch=[],ZA=['amount','km','every','renew','repeat','weeks'],WF=['arch','done','cancelled','weg','akte','sample'];
+  const rein=o=>{const x={};for(const[k,v]of Object.entries(o)){if(k==='id'||k==='typ')continue;if(ZA.includes(k)){if(typeof v==='number'&&isFinite(v))x[k]=v}else if(WF.includes(k)){if(v===true)x[k]=true}else if(k==='lead'){if(Array.isArray(v))x[k]=v.filter(n=>[60,30,14,3].includes(n))}else if(k==='files'){if(Array.isArray(v))x[k]=v.filter(f=>f&&/^[\w-]+$/.test(f.id)&&typeof f.name==='string')}else if(k==='dates'||k==='frueher'){if(Array.isArray(v))x[k]=v.filter(t=>typeof t==='string')}else if(typeof v==='string')x[k]=v.slice(0,3000)}return x};
+  for(const[s,k,vor,typ,l]of[['autos','Auto','a','auto',A],['eintraege','Eintrag','','',X],['verlauf','Verlauf','','',V],['muell','Müll','','muell',M]])for(const[id,o]of Object.entries(q[s]||{}).slice(0,3000)){const name=String(o?.title||o?.name||'Ohne Namen').slice(0,80);
+    if(!o||typeof o!=='object'||!/^[\w-]{1,60}$/.test(id)||name==='Ohne Namen'||(s==='eintraege'&&!K[o.kind])||(s==='verlauf'&&!K[o.area])||(s==='muell'&&!Array.isArray(o.dates)&&!pd(o.start))){falsch.push({k,name,e:'nicht lesbar'});continue}
+    const x={...rein(o),id,...(typ?{typ}:{})};(l.some(y=>y.id===id)?da:neu).push({k:s==='autos'&&o.art==='ding'?'Bereich':k,name,x})}
+  const p=(Array.isArray(q.personen)?q.personen:[]).filter(p=>p&&/^[\w-]{1,40}$/.test(p.id)&&p.id!=='g'&&p.name).map(p=>({id:String(p.id),name:String(p.name).slice(0,20),zahlt:!!p.zahlt}));
+  return{neu,da,falsch,wahl:[],pers:p,ans:q.ansicht}}
+/* Personen und Reihenfolge mitnehmen, wenn hier noch die Vorgaben stehen, sonst nur fehlende Personen ergänzen */
+async function sichRest(){if(IM?.pers?.length){const leer=P.length===2&&P[0].name==='Ich'&&P[1].name==='Meine Frau',l=leer?IM.pers:[...P,...IM.pers.filter(p=>!P.some(q=>q.id===p.id)).map(p=>P.some(q=>q.name.toLowerCase()===p.name.toLowerCase())?{...p,name:p.name.slice(0,16)+' (2)'}:p)];if(JSON.stringify(l)!==JSON.stringify(P))await db.doc('einstellungen/namen').set({liste:l})}
+  const a=IM?.ans;if(a&&!AN.folge.length&&!AN.haus&&!AN.tab&&Array.isArray(a.folge))await db.doc('einstellungen/ansicht').set({folge:a.folge.map(String),haus:String(a.haus||'').slice(0,30),tab:String(a.tab||'').slice(0,16)})}
 function impLies(roh,zu={}){let j;const t=roh.trim().replace(/^```\w*\s*|\s*```$/g,''),a=t.indexOf('{'),z=t.lastIndexOf('}');
   try{j=JSON.parse(t.slice(a,z+1).replace(/[\u201c\u201d\u201e]/g,'"'))}catch{throw'Der Text ist unvollständig oder kein Import-Text. Kopiere den ganzen Block, von der ersten { bis zur letzten }.'}
-  if(j.buerozettel!==1)throw'Das ist kein Import-Text für den Bürozettel.';
+  if(j.buerozettel!==1)throw'Das ist kein Import-Text für den Bürozettel.';if(j.sicherung&&typeof j.sicherung==='object')return sichLies(j.sicherung);
   const neu=[],da=[],falsch=[],wahl=[],n0=Date.now().toString(36);let nr=0;const id=p=>p+n0+(nr++).toString(36)+Math.random().toString(36).slice(2,6),kl=q=>String(q||'').trim().toLowerCase(),txt=(q,l)=>String(q??'').trim().slice(0,l),AA=[...A];
   const liste=k=>Array.isArray(j[k])?j[k].slice(0,500):[],aus=(v,l,sonst)=>v==null?sonst:l.includes(v)?v:(()=>{throw`„${v}“ ist kein erlaubter Wert`})(),dat=(v,muss)=>{if(v==null||v===''){if(muss)throw'Datum fehlt';return''}const d=pd(v);if(!d||iso(d)!==v)throw`Datum „${v}“ ist ungültig`;return v},num=v=>{if(v==null||v==='')return 0;if(typeof v!=='number'||!isFinite(v)||v<0)throw`„${v}“ ist keine gültige Zahl`;return v};
   const wem=w=>{if(!w||kl(w)==='gemeinsam')return'g';const p=P.find(q=>kl(q.name)===kl(w));if(!p)throw`Person „${w}“ gibt es in der App nicht`;return p.id},wagen=n=>AA.find(q=>q.id===zu[kl(n)])||AA.find(q=>kl(q.name)===kl(n)||q.frueher?.some(f=>kl(f)===kl(n)));
@@ -502,9 +544,9 @@ function impSchau(t,zu={}){try{IM={...impLies(t,zu),t,zu}}catch(e){return imp(t,
   const z=(q,r)=>`<div class="push"><b>${esc(q.name)}</b><span class="soft">${esc([q.k,...r].filter(Boolean).join(' · '))}</span></div>`,info=q=>{const x=q.x,f=x.kind&&naechste(x);return[x.typ==='auto'?x.plate:'',x.typ!=='muell'?wer(x.who):'',x.amount?eur(x.amount)+(x.every?' '+EV[x.every]:''):'',f?`${f.was}: ${fd(f.d)}`:x.akte?'':x.area?fd(pd(x.date)):x.dates?x.dates.length+' Termine':x.start?'ab '+fd(pd(x.start)):'']};
   const zh=(q,i)=>`<label class="push" style="display:flex;gap:14px;align-items:center;cursor:pointer"><input type="checkbox" data-n="${i}" ${q.vor?'':'checked'} style="flex:none;width:24px;height:24px;min-height:0;margin:0;accent-color:var(--on);box-shadow:none"><span><b>${esc(q.name)}</b><span class="soft" style="font-weight:400">${esc([q.alt?'Auto wird ergänzt':q.x.akte?'Akte':q.k,...info(q)].filter(Boolean).join(' · '))}</span></span></label>`,fest=IM.neu.map((q,i)=>[q,i]);
   D.innerHTML=`<form id="i2"><h2>${IM.neu.length===1?'1 neuer Eintrag':IM.neu.length+' neue Einträge'}</h2>${IM.falsch.length?`<div><h3>Nicht lesbar, wird ausgelassen</h3>${IM.falsch.map(q=>z(q,[q.e])).join('')}</div>`:''}${IM.wahl.map((q,i)=>`<label>Welches Auto ist „${esc(q.name)}“?<select id="i-w${i}" data-w="${esc(q.name.toLowerCase())}">${opt([['','Neu anlegen'],...A.filter(a=>a.art!=='ding').map(a=>[a.id,a.name])],q.id)}</select></label>`).join('')}${fest.some(([q])=>!q.vor)?`<div><h3>Wird übernommen</h3>${fest.filter(([q])=>!q.vor).map(([q,i])=>zh(q,i)).join('')}</div>`:''}${fest.some(([q])=>q.vor)?`<div><h3>Vorschläge, bei Bedarf anhaken</h3>${fest.filter(([q])=>q.vor).map(([q,i])=>zh(q,i)).join('')}</div>`:''}${IM.da.length?`<div><h3>Gibt es schon, wird ausgelassen</h3>${IM.da.map(q=>z(q,[])).join('')}</div>`:''}<p class="err" id="ferr" role="alert"></p><div class="row"><button type="button" class="btn" data-a="imp">Zurück</button>${IM.neu.length?'<button class="btn p">Übernehmen</button>':''}</div></form>`;D.scrollTop=0}
-async function impLos(){const an=[...D.querySelectorAll('[data-n]:checked')].map(q=>IM.neu[+q.dataset.n]),l=an.map(q=>q.x),b=D.querySelector('.btn.p'),fertig=[];if(!l.length)return $('ferr').textContent='Bitte hake mindestens einen Eintrag an.';
+async function impLos(){const rest=sichRest,an=[...D.querySelectorAll('[data-n]:checked')].map(q=>IM.neu[+q.dataset.n]),l=an.map(q=>q.x),b=D.querySelector('.btn.p'),fertig=[];if(!l.length)return $('ferr').textContent='Bitte hake mindestens einen Eintrag an.';
   if(IM.neu.some(q=>q.x.typ==='auto'&&!q.alt&&!an.includes(q)&&l.some(x=>x.obj===q.x.id)))return $('ferr').textContent='Das Auto muss mit angehakt sein, weil die anderen Einträge dazugehören.';b.disabled=true;b.textContent='Wird übernommen …';
-  for(const x of l){if(!await sichern(x,''))break;fertig.push(x)}
+  for(const x of l){if(!await sichern(x,''))break;fertig.push(x)}if(fertig.length)await rest().catch(()=>{});
   const zurueck=async()=>{try{for(const x of fertig.reverse()){const v=an.find(q=>q.x===x)?.alt;if(v)await db.doc(ort(v)).set(roh(v));else await db.doc(ort(x)).delete()}toast('Import zurückgenommen')}catch{toast('Nicht alles konnte zurückgenommen werden.')}};
   D.close();if(fertig.length)toast(fertig.length===l.length?`${fertig.length===1?'1 Eintrag':fertig.length+' Einträge'} übernommen`:`Nur ${fertig.length} von ${l.length} übernommen. Importiere den Text noch einmal, Vorhandenes wird ausgelassen.`,zurueck)}
 function einst(){E=null;const l=X.flatMap(erinn).sort((p,q)=>p.d-q.d).slice(0,3);
@@ -513,7 +555,8 @@ function einst(){E=null;const l=X.flatMap(erinn).sort((p,q)=>p.d-q.d).slice(0,3)
   <div class="row">${[...X,...V,...A,...M].some(x=>x.sample)?'<button type="button" class="btn d" data-a="bsp">Beispiele entfernen</button>':''}</div>
   ${kalKarte()}
   <div><h3>Google Drive für Anhänge</h3><p class="soft">${AS.bereit()?'Verbunden mit '+esc(AS.mail):'Gerade nicht verbunden. Das Konto darf ein anderes sein als das deiner Anmeldung.'}</p><div class="row" style="margin-top:8px">${AS.bereit()?'<button type="button" class="btn" data-a="gdw">Anderes Konto</button>'+(AS.fest?'<button type="button" class="btn" data-a="gdx">Trennen</button>':''):'<button type="button" class="btn" data-a="gd">Verbinden</button><button type="button" class="btn" data-a="gdw">Mit anderem Konto</button>'}</div></div>
-  <div><h3>Daten importieren</h3><p class="soft">Mehrere Einträge auf einmal übernehmen, zum Beispiel aus einem Text, den Claude dir zusammenstellt.</p><button type="button" class="btn" data-a="imp" style="margin-top:8px">Importieren</button></div>
+  <div><h3>Daten importieren</h3><p class="soft">Mehrere Einträge auf einmal übernehmen, zum Beispiel aus einem Text, den Claude dir zusammenstellt, oder eine Sicherung zurückholen.</p><button type="button" class="btn" data-a="imp" style="margin-top:8px">Importieren</button></div>
+  <div><h3>Daten exportieren</h3><p class="soft">Die Sicherung enthält alles und lässt sich oben wieder importieren. Die Tabelle öffnest du mit Excel. Anhänge bleiben in Google Drive, in beiden Dateien stehen die Links dazu.</p><div class="row" style="margin-top:8px"><button type="button" class="btn" data-a="xsich">Sicherung</button><button type="button" class="btn" data-a="xtab">Tabelle</button></div></div>
   <div><h3>Konto</h3><p class="soft">Angemeldet als ${esc(BZ.mail)}</p><div class="row" style="margin-top:8px">${BZ.installierbar?'<button type="button" class="btn" data-a="inst">App installieren</button>':''}<button type="button" class="btn" data-a="ab">Abmelden</button></div></div>
   <div class="row"><button type="button" class="btn" data-a="zu">Schließen</button><button class="btn p">Speichern</button></div></form>`;if(!D.open)D.showModal()}
 /* ---------- Bedienung ---------- */
@@ -544,7 +587,7 @@ async function zurueck(){const r=await BZ.rueckkehr;let e=null;try{e=JSON.parse(
   if(!db){clearTimeout(uhr);return fehl('Bitte öffne die Seite neu.')}
   db.doc('einstellungen/kalenderstand').onSnapshot(s=>{if(s.exists&&!laeuft){const d=s.data();ST={kal:d.kal||{},zeit:+d.zeit||0};zeig()}},()=>{});
   db.doc('einstellungen/namen').onSnapshot(s=>{if(s.exists){const d=s.data();P=Array.isArray(d.liste)&&d.liste.length?d.liste.map(p=>({id:String(p.id),name:String(p.name),zahlt:!!p.zahlt})):[{id:'a',name:String(d.a||'Ich'),zahlt:true},{id:'b',name:String(d.b||'Meine Frau'),zahlt:true}];zeig()}frisch('namen',s)},()=>{});
-  db.collection('verlauf').onSnapshot(s=>{V=s.docs.map(d=>({...d.data(),id:d.id})).filter(v=>K[v.area]&&v.title);zeig()},()=>{});
+  db.collection('verlauf').onSnapshot(s=>{V=s.docs.map(d=>({...d.data(),id:d.id})).filter(v=>K[v.area]&&v.title);if(!s.metadata?.fromCache)VD=true;zeig()},()=>{});
   db.collection('autos').onSnapshot(s=>{A=s.docs.map(d=>({...d.data(),name:String(d.data().name||'Auto'),id:d.id,typ:'auto'}));zeig();frisch('autos',s)},()=>{});
   db.doc('einstellungen/kalender').onSnapshot(s=>{if(s.exists){const d=s.data();KZ={wer:Object.fromEntries(Object.entries(d.wer||{}).map(([k,v])=>[k,String(v)])),mehr:Array.isArray(d.mehr)?d.mehr.map(String):[],ids:Object.fromEntries(Object.entries(d.ids||{}).map(([k,v])=>[k,String(v)])),bei:Object.fromEntries(Object.entries(d.bei||{}).map(([k,v])=>[k,String(v)]))}}frisch('kalender',s)},()=>{});
   db.doc('einstellungen/ansicht').onSnapshot(s=>{if(s.exists){const d=s.data();AN={folge:Array.isArray(d.folge)?d.folge.map(String):[],haus:String(d.haus||''),tab:String(d.tab||'')};zeig()}},()=>{});
