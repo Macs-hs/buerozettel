@@ -71,6 +71,7 @@ fieldset{border:0;padding:0;margin:0}.ch{display:flex;flex-wrap:wrap;gap:10px;ma
 .seg{display:flex;gap:4px;padding:5px;border-radius:28px;box-shadow:var(--in);margin-bottom:20px}.seg button{flex:1;border-radius:22px;color:var(--soft);font-weight:500}.seg button[aria-pressed=true]{background:var(--face);box-shadow:var(--up1);color:var(--ink);font-weight:600}
 summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer;color:var(--soft)}
 .file{display:flex;align-items:center;gap:8px;background:var(--face);box-shadow:var(--up1);border-radius:14px;padding:2px 6px 2px 14px;margin-top:10px}.file a{flex:1;color:var(--ink);font-weight:500;overflow-wrap:anywhere;padding:10px 0}.file button{color:var(--red);font-weight:600;padding:0 10px}
+.bz{display:flex;gap:8px;align-items:center;margin-top:10px}.bz label{flex:1}.bz label>input{margin:0}.bz .btn{width:44px;height:44px;padding:0;display:grid;place-items:center;flex:none}.btn:disabled{opacity:.35;box-shadow:none;cursor:default}
 .up{position:relative;display:inline-flex;align-items:center;min-height:44px;margin-top:8px}.up input{position:absolute;inset:0;opacity:0;margin:0;padding:0;width:100%;height:100%;cursor:pointer}.up:focus-within{outline:3px solid var(--on);outline-offset:2px}
 #toast{position:fixed;left:16px;right:16px;bottom:148px;margin:auto;width:fit-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:16px;padding:4px 16px;display:flex;align-items:center;gap:14px;z-index:5;min-height:48px}#toast button{font-weight:600;text-decoration:underline}
 </style>
@@ -89,9 +90,9 @@ const tage=d=>Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-(t=
 const fd=d=>d.toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'});
 const vor=(d,f)=>{const n=parseInt(f)||0;return /w$/.test(f)?addD(d,-7*n):addM(d,-n)};
 /* Kündigungsfrist: erst Laufzeitende, dann Frist abziehen. Ist sie vorbei und verlängert sich der Vertrag, zählt die nächste Laufzeit. */
-const auto=o=>o?A.find(a=>a.id===o||a.name===o||a.frueher?.includes(o)):null,oname=o=>auto(o)?.name||o||'';
+const auto=o=>o?A.find(a=>a.id===o||a.name.toLowerCase()===String(o).toLowerCase()||a.frueher?.includes(o)):null,wagenA=o=>{const a=auto(o);return a&&a.art!=='ding'?a:null},oname=o=>auto(o)?.name||o||'';
 function naechste(x){
-  const d=pd(x.date);if(x.done||!d||(x.kind==='geraet'&&auto(x.obj)?.weg))return null;const h=heute();
+  const d=pd(x.date);if(x.done||x.arch||!d||(x.kind==='geraet'&&auto(x.obj)?.weg))return null;const h=heute();
   if(x.kind==='vertrag'){
     if(x.cancelled||!+x.renew)return d>=h?{d,end:d,was:'Vertrag endet'}:null;
     for(let k=0;k<1200;k++){const end=addM(d,k*x.renew),f=vor(end,x.notice);if(f>=h)return{d:f,end,was:'Spätestens kündigen'}}
@@ -102,7 +103,7 @@ function naechste(x){
 function abbuchung(x){const d=pd(x.pay);if(x.kind!=='vertrag'||!d||!(+x.amount>0)||!aktiv(x))return null;const h=heute(),ende=x.date&&(x.cancelled||!+x.renew)?pd(x.date):null;
   for(let k=0;k<1200;k++){const e=addM(d,k*(+x.every||1));if(e>=h)return ende&&e>ende?null:{d:e,was:'Abbuchung',pay:true}}return null}
 const termine=x=>[naechste(x),abbuchung(x)].filter(Boolean),vorlauf=(x,f)=>f.pay?[3]:x.lead||[];
-const aktiv=x=>!x.done&&!(x.kind==='geraet'&&auto(x.obj)?.weg)&&!(x.kind==='vertrag'&&x.date&&(x.cancelled||!+x.renew)&&pd(x.date)<heute());
+const aktiv=x=>!x.done&&!x.arch&&!(x.kind==='geraet'&&auto(x.obj)?.weg)&&!(x.kind==='vertrag'&&x.date&&(x.cancelled||!+x.renew)&&pd(x.date)<heute());
 const monat=x=>aktiv(x)&&+x.amount>0?x.amount/(+x.every||1):0;
 const farbe=n=>n<=30?'r':n<=92?'y':'g';
 const wann=n=>n<0?(n===-1?'seit gestern':'seit '+-n+' Tagen'):n===0?'heute':n===1?'morgen':n<61?'in '+n+' Tagen':n<730?'in '+Math.round(n/30.4)+' Monaten':'in '+Math.round(n/365)+' Jahren';
@@ -111,14 +112,23 @@ const eur=n=>n.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const K={vertrag:['Verträge','Vertrag','M6 3h9l4 4v14H6zM9 12h7M9 16h5'],kosten:['Kosten','Fixkosten','M17 6.5A7 7 0 1 0 17 17.500M4 10.500h9M4 14h8'],geraet:['Auto, Haus','Auto, Gerät oder Haus','M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2'],gesund:['Gesundheit','Impfung oder Vorsorge','M12 20s-8-4.800-8-10.500A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.500C20 15.200 12 20 12 20z']};
 const ic=p=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
 const KAT=['Wohnen','Energie','Versicherung','Internet und Handy','Auto','Abos','Sport und Verein','Sparen','Sonstiges'],EV={1:'pro Monat',3:'pro Quartal',6:'pro Halbjahr',12:'pro Jahr'};
-const AS=BZ.drive,KB=BZ.kalender;let db=null,V=[],sub='fristen',KZ={wer:{},mehr:[],ids:{},bei:{}},M=[],A=[],au='',X=[],P=[{id:'a',name:'Ich',zahlt:true},{id:'b',name:'Meine Frau',zahlt:true}],PE=[],tab='start',F=[],mon=null,bereit=false,tt;
+const AS=BZ.drive,KB=BZ.kalender;let db=null,V=[],sub='fristen',KZ={wer:{},mehr:[],ids:{},bei:{}},M=[],A=[],au='',X=[],P=[{id:'a',name:'Ich',zahlt:true},{id:'b',name:'Meine Frau',zahlt:true}],PE=[],tab='start',F=[],mon=null,bereit=false,tt,AN={folge:[],haus:'',tab:''},arc=false;
+/* Eigene Reihenfolge und Namen unter „Auto, Haus“. Was dort noch nicht einsortiert ist, kommt vor die Sammelgruppe 'h' */
+const hausN=(std='Haus und Geräte')=>AN.haus||std;
+const reihe=()=>{const da=A.filter(a=>!a.weg).sort((p,q)=>p.name.localeCompare(q.name,'de')).map(a=>a.id),l=AN.folge.filter(i=>i==='h'||da.includes(i)),n=da.filter(i=>!l.includes(i));if(!l.includes('h'))return[...l,...n,'h'];if(l.at(-1)==='h')l.splice(-1,0,...n);else l.push(...n);return l};
+/* Archiv: Verkauftes nimmt seine ganze Doku mit, sonst zählt das Kennzeichen „arch“ oder dass etwas erledigt oder beendet ist */
+const alteSache=x=>(x.kind||x.area)==='geraet'&&!!auto(x.obj)?.weg;
+const sichtbar=x=>alteSache(x)?auto(x.obj).id===au:!x.arch;
+const archiv=()=>{const p=x=>tab==='geraet'?passt(x):!F.length||F.includes(x.who),t=x=>tab==='start'||(x.kind||x.area)===tab;if(auto(au)?.weg)return{a:[],x:[],v:[]};
+  return{a:tab==='geraet'&&!au||tab==='start'?A.filter(a=>a.weg&&(tab!=='start'||p(a))).sort((q,w)=>q.name.localeCompare(w.name,'de')):[],x:X.filter(x=>K[x.kind]&&t(x)&&p(x)&&!aktiv(x)&&!alteSache(x)),v:V.filter(v=>v.arch&&t(v)&&p(v)&&!alteSache(v))}};
+const reiheVon=(p,q)=>{const l=reihe(),n=k=>{const a=A.find(a=>a.name===k),i=l.indexOf(a?a.id:k===hausN()?'h':'');return i<0?99:i};return tab==='geraet'?n(p[0])-n(q[0])||p[0].localeCompare(q[0],'de'):p[0].localeCompare(q[0],'de')};
 try{const s=JSON.parse(localStorage.buerozettel||'{}');if(K[s.tab])tab=s.tab;if(Array.isArray(s.F))F=s.F.map(String)}catch{}
 const merke=()=>{try{localStorage.buerozettel=JSON.stringify({tab,F})}catch{}};
 const wer=w=>w==='g'||!w?'Gemeinsam':P.find(p=>p.id===w)?.name||'Ohne Person',leute=()=>[...P.map(p=>[p.id,p.name]),['g','Gemeinsam']];
 /* ---------- Anzeige ---------- */
-const bild=(k,x)=>k==='geraet'&&!auto(x.obj)?'M4 11l8-7 8 7v9H4zM10 20v-6h4v6':K[k]?.[2]||'';
+const bild=(k,x)=>k==='geraet'&&!wagenA(x.obj)?'M4 11l8-7 8 7v9H4zM10 20v-6h4v6':K[k]?.[2]||'';
 const zeile=(x,geld,f=naechste(x))=>{const n=f?tage(f.d):null;
-  const unter=[wer(x.who),oname(x.obj),x.provider,geld?x.cat:f?f.was:x.done?'Erledigt':x.kind==='vertrag'?(x.date?'Beendet':'Ohne Laufzeitende'):''].filter(Boolean).join(' · ');
+  const unter=[wer(x.who),oname(x.obj),x.provider,geld?x.cat:f?f.was:x.done?'Erledigt':x.arch?'Im Archiv':x.kind==='vertrag'?(x.date?'Beendet':'Ohne Laufzeitende'):''].filter(Boolean).join(' · ');
   const e=geld?`<b>${eur(monat(x))}</b><small>${+x.every>1?eur(+x.amount)+' '+EV[x.every]:'pro Monat'}</small>`:f?`<b>${wann(n)}</b><small>${fd(f.d)}</small>`:'';
   return`<button class="li ${f&&!geld?farbe(n):''}" data-id="${esc(x.id)}"><i>${ic(bild(x.kind,x))}</i><span class="m"><b>${esc(x.title)}</b><small>${esc(unter)}</small></span><span class="e">${e}</span></button>`};
 const block=(t,l,r='')=>l.length?`<section><h2><span>${t}</span><span>${r}</span></h2>${l.join('')}</section>`:'';
@@ -163,27 +173,27 @@ async function einlesen(q){const er=t=>{const p=$('ferr');if(p)p.textContent=t};
     dates:[...new Set([...(alt?.dates||[]).filter(d=>d>=h&&(d<l[0]||d>l[l.length-1])),...l])].sort()};if(!await sichern(x,''))return;n++}
   if(D.open&&$('mf'))mform();toast(n===1?'1 Tonne eingelesen':n+' Tonnen eingelesen')}
 function karte(){const a=A.find(q=>q.id===au);if(!a)return'';const l=V.filter(v=>auto(v.obj)?.id===a.id),km=Math.max(0,+a.km||0,...l.map(v=>+v.km||0)),j=iso(addM(heute(),-12)),ko=l.filter(v=>v.date>=j).reduce((t,v)=>t+(+v.amount||0),0),t=X.filter(x=>x.kind==='geraet'&&auto(x.obj)?.id===a.id&&/tüv|\bhu\b|hauptunter/i.test(x.title)).map(naechste).filter(Boolean).sort((p,q)=>p.d-q.d)[0];
-  return`<div class="sum"><div class="row"><div><h2>${esc(a.name)}</h2><p class="soft">${esc([a.plate,wer(a.who),a.weg?'nicht mehr im Besitz':''].filter(Boolean).join(' · '))}</p></div><button class="btn" id="aedit">Bearbeiten</button></div><dl><div><dt>Letzter Kilometerstand</dt><dd>${km?km.toLocaleString('de-DE')+' km':'–'}</dd></div><div><dt>Nächster TÜV</dt><dd>${t?fd(t.d):'–'}</dd></div><div><dt>Werkstatt, 12 Monate</dt><dd>${eur(ko)}</dd></div><div><dt>Erstzulassung</dt><dd>${pd(a.ez)?fd(pd(a.ez)):'–'}</dd></div></dl>${a.note||a.files?.length?`<details><summary>${[a.note?'Notizen':'',a.files?.length?`Unterlagen (${a.files.length})`:''].filter(Boolean).join(' und ')}</summary>${a.note?`<p class="nz">${esc(a.note)}</p>`:''}${(a.files||[]).map(q=>`<div class="file"><a href="${esc(AS.link(q.id))}" target="_blank" rel="noopener">${esc(q.name)}</a></div>`).join('')}</details>`:''}</div>`}
+  return`<div class="sum"><div class="row"><div><h2>${esc(a.name)}</h2><p class="soft">${esc([a.plate,wer(a.who),a.weg?'im Archiv':''].filter(Boolean).join(' · '))}</p></div><button class="btn" id="aedit">Bearbeiten</button></div>${a.art==='ding'?'':`<dl><div><dt>Letzter Kilometerstand</dt><dd>${km?km.toLocaleString('de-DE')+' km':'–'}</dd></div><div><dt>Nächster TÜV</dt><dd>${t?fd(t.d):'–'}</dd></div><div><dt>Werkstatt, 12 Monate</dt><dd>${eur(ko)}</dd></div><div><dt>Erstzulassung</dt><dd>${pd(a.ez)?fd(pd(a.ez)):'–'}</dd></div></dl>`}${a.note||a.files?.length?`<details><summary>${[a.note?'Notizen':'',a.files?.length?`Unterlagen (${a.files.length})`:''].filter(Boolean).join(' und ')}</summary>${a.note?`<p class="nz">${esc(a.note)}</p>`:''}${(a.files||[]).map(q=>`<div class="file"><a href="${esc(AS.link(q.id))}" target="_blank" rel="noopener">${esc(q.name)}</a></div>`).join('')}</details>`:''}</div>`}
 /* Akte: dauerhafte Infos ohne Datum. Sie liegen mit im Verlauf und tragen das Kennzeichen „akte“ */
 function akte(){
-  const l=V.filter(v=>v.akte&&v.area===tab&&(tab==='geraet'?passt(v):!F.length||F.includes(v.who))).sort((p,q)=>p.title.localeCompare(q.title,'de')),g=new Map();
-  for(const v of l){const k=tab==='gesund'?wer(v.who):oname(v.obj)||'Haus und Geräte';g.has(k)||g.set(k,[]);g.get(k).push(v)}
+  const l=V.filter(v=>v.akte&&sichtbar(v)&&v.area===tab&&(tab==='geraet'?passt(v):!F.length||F.includes(v.who))).sort((p,q)=>p.title.localeCompare(q.title,'de')),g=new Map();
+  for(const v of l){const k=tab==='gesund'?wer(v.who):(tab==='geraet'?oname(v.obj):'')||hausN();g.has(k)||g.set(k,[]);g.get(k).push(v)}
   if(!l.length)return`<div class="empty"><h2>Noch nichts abgelegt</h2><p class="soft">${tab==='gesund'?'Für alles, was dauerhaft gilt, zum Beispiel Impfpass oder Blutgruppe.':'Für alles, was dauerhaft gilt, zum Beispiel Reifengrößen, Ölsorte oder Fahrzeugpapiere.'} Ein Datum brauchst du nicht.</p></div>`;
-  return[...g].sort((p,q)=>p[0].localeCompare(q[0],'de')).map(([k,w])=>`<section><h2>${esc(k)}</h2>${w.map(v=>`<div class="akte"><div class="kopf"><h3>${esc(v.title)}</h3><button class="btn" data-v="${esc(v.id)}" aria-label="${esc(v.title)} bearbeiten">Bearbeiten</button></div>${v.note?`<p>${esc(v.note)}</p>`:''}${(v.files||[]).map(q=>`<div class="file"><a href="${esc(AS.link(q.id))}" target="_blank" rel="noopener">${esc(q.name)}</a></div>`).join('')}</div>`).join('')}</section>`).join('')}
+  return[...g].sort(reiheVon).map(([k,w])=>`<section><h2>${esc(k)}</h2>${w.map(v=>`<div class="akte"><div class="kopf"><h3>${esc(v.title)}</h3><button class="btn" data-v="${esc(v.id)}" aria-label="${esc(v.title)} bearbeiten">Bearbeiten</button></div>${v.note?`<p>${esc(v.note)}</p>`:''}${(v.files||[]).map(q=>`<div class="file"><a href="${esc(AS.link(q.id))}" target="_blank" rel="noopener">${esc(q.name)}</a></div>`).join('')}</div>`).join('')}</section>`).join('')}
 function verlauf(){
-  const l=V.filter(v=>!v.akte&&v.area===tab&&(tab==='geraet'?passt(v):!F.length||F.includes(v.who))).sort((p,q)=>p.date<q.date?1:-1),g=new Map();
-  for(const v of l){const k=tab==='gesund'?wer(v.who):oname(v.obj)||'Haus und Geräte';g.has(k)||g.set(k,[]);g.get(k).push(v)}
+  const l=V.filter(v=>!v.akte&&sichtbar(v)&&v.area===tab&&(tab==='geraet'?passt(v):!F.length||F.includes(v.who))).sort((p,q)=>p.date<q.date?1:-1),g=new Map();
+  for(const v of l){const k=tab==='gesund'?wer(v.who):(tab==='geraet'?oname(v.obj):'')||hausN();g.has(k)||g.set(k,[]);g.get(k).push(v)}
   if(!l.length)return`<div class="empty"><h2>Noch nichts dokumentiert</h2><p class="soft">${tab==='gesund'?'Halte Arztbesuche mit Datum und Ergebnis fest.':'Halte fest, was wann gemacht wurde, zum Beispiel Ölwechsel oder Bremsen.'}</p></div>`;
-  return[...g].sort((p,q)=>p[0].localeCompare(q[0],'de')).map(([k,w])=>{const z=new Map();for(const v of w){const t=v.title.toLowerCase();z.has(t)||z.set(t,v)}const n=[...z.values()],alt=w.filter(v=>!n.includes(v));
+  return[...g].sort(reiheVon).map(([k,w])=>{const z=new Map();for(const v of w){const t=v.title.toLowerCase();z.has(t)||z.set(t,v)}const n=[...z.values()],alt=w.filter(v=>!n.includes(v));
     return`<section><h2>${esc(k)}</h2>${n.map(vz).join('')}${alt.length?`<details><summary>Frühere Einträge (${alt.length})</summary>${alt.map(vz).join('')}</details>`:''}</section>`}).join('')}
 function zeig(){
   const lw=leute().map(l=>l[0]);F=F.filter(w=>lw.includes(w));if(F.length===lw.length)F=[];
   for(const x of[...X,...V])if((x.kind||x.area)==='geraet'){const a=auto(x.obj);if(a)x.who=a.who||'g'}
-  if(au&&au!=='h'&&!A.some(a=>a.id===au))au='';
+  if(au&&au!=='h'&&!A.some(a=>a.id===au))au='';K.geraet[0]=AN.tab||'Auto, Haus';
   const ag=tab==='geraet',fil=X.filter(x=>K[x.kind]&&(ag?passt(x)&&(x.kind==='geraet'||(au&&au!=='h')):!F.length||F.includes(x.who)));
-  $('titel').textContent=tab==='start'?'Was steht an?':tab==='geraet'?'Auto, Haus und Geräte':tab==='kosten'?'Fixkosten':K[tab][0];
+  $('titel').textContent=tab==='start'?'Was steht an?':tab==='geraet'?AN.tab||'Auto, Haus und Geräte':tab==='kosten'?'Fixkosten':K[tab][0];
   $('fil').setAttribute('aria-label',ag?'Nach Auto filtern':'Nach Person filtern');
-  $('fil').innerHTML=ag?[['','Alle'],...[...A].sort((p,q)=>!!p.weg-!!q.weg||p.name.localeCompare(q.name,'de')).map(a=>[a.id,a.name]),['h','Haus, Geräte']].map(([w,t])=>`<button data-u="${esc(w)}" aria-pressed="${au===w}">${esc(t)}</button>`).join('')+'<button data-neu>+ Auto</button>':[['','Alle'],...leute()].map(([w,t])=>`<button data-w="${esc(w)}" aria-pressed="${w?F.includes(w):!F.length}">${esc(t)}</button>`).join('');
+  $('fil').innerHTML=ag?[['','Alle'],...reihe().map(i=>[i,i==='h'?hausN('Haus, Geräte'):oname(i)]),...A.filter(a=>a.weg&&a.id===au).map(a=>[a.id,a.name])].map(([w,t])=>`<button data-u="${esc(w)}" aria-pressed="${au===w}">${esc(t)}</button>`).join('')+(A.length?'':'<button data-neu>+ Auto</button>')+'<button data-anp>Anpassen</button>':[['','Alle'],...leute()].map(([w,t])=>`<button data-w="${esc(w)}" aria-pressed="${w?F.includes(w):!F.length}">${esc(t)}</button>`).join('');
   $('tabs').innerHTML=[['start','Übersicht','M5 5h14v15H5zM5 10h14M9 3v4M15 3v4'],...Object.entries(K).map(([k,v])=>[k,v[0],v[2]])].map(([k,t,p])=>`<button data-t="${k}" ${k===tab?'aria-current="page"':''}>${ic(p)}${t}</button>`).join('');
   const mit=fil.flatMap(x=>termine(x).map(f=>({x,f}))).sort((p,q)=>p.f.d-q.f.d);
   $('jahr').hidden=tab!=='start';$('neu').setAttribute('aria-label',doku()&&sub!=='fristen'?sub==='akte'?'Neue Info':'Neue Doku':'Neuer Eintrag');
@@ -206,8 +216,13 @@ function zeig(){
     o=l.length?`<div class="sum"><strong>${eur(s)}</strong><p class="soft">pro Monat, ${eur(s*12)} im Jahr</p>${F.length?'':`<dl>${P.map(p=>`<div><dt>${esc(p.name)}</dt><dd>${eur(su(p.id)+(p.zahlt&&nz?su('g')/nz:0))}</dd></div>`).join('')}</dl><p class="soft" style="margin-top:10px">${nz===2?'Gemeinsames ist halbe-halbe gerechnet':nz>1?'Gemeinsames ist durch '+nz+' geteilt':nz?'Gemeinsames zählt ganz bei '+esc(P.find(p=>p.zahlt).name):'Gemeinsames ist niemandem zugeteilt'}. Wer mitzahlt, stellst du in den Einstellungen ein.</p>`}${ks.map(([k,v])=>`<div class="kat"><div><span>${esc(k)}</span><span>${eur(v)}</span></div><div class="bar"><div style="width:${v/ks[0][1]*100}%"></div></div></div>`).join('')}</div>`+block('Alle Posten',l.map(x=>zeile(x,1))):'<div class="empty"><p>Für diese Auswahl gibt es keine Kosten.</p></div>';
   }else{
     const l=ag?fil:fil.filter(x=>x.kind===tab),z=l.map(x=>({x,f:naechste(x)})).sort((p,q)=>(p.f?+p.f.d:9e15)-(q.f?+q.f.d:9e15));
-    o=block('Aktuell',z.filter(q=>aktiv(q.x)).map(q=>zeile(q.x)))+block('Erledigt oder beendet',z.filter(q=>!aktiv(q.x)).map(q=>zeile(q.x)))||'<div class="empty"><p>Hier ist für diese Auswahl noch nichts eingetragen.</p></div>'}
-  o=kt+seg+o;if([...X,...V,...A,...M].some(x=>x.sample))o+='<p class="soft" style="margin-top:16px">Es sind noch erfundene Beispieleinträge dabei. In den Einstellungen kannst du sie entfernen.</p>';
+    o=block('Aktuell',z.filter(q=>aktiv(q.x)).map(q=>zeile(q.x)))+block('Nicht mehr aktiv',z.filter(q=>!aktiv(q.x)&&alteSache(q.x)&&au).map(q=>zeile(q.x)))||'<div class="empty"><p>Hier ist für diese Auswahl noch nichts eingetragen.</p></div>'}
+  const ar=archiv(),an=ar.a.length+ar.x.length+ar.v.length;if(!an&&arc)arc=false;
+  if(arc){$('titel').textContent='Archiv';$('jahr').hidden=true;const g=Object.keys(K).map(k=>block(tab==='start'?K[k][0]:'Erledigt, beendet oder abgelegt',ar.x.filter(x=>x.kind===k).map(x=>zeile(x)))).join('');
+    o='<button class="btn" id="azu" style="margin-bottom:20px">Zurück</button>'+block('Nicht mehr im Besitz',ar.a.map(a=>`<button class="li" data-alt="${esc(a.id)}"><i>${ic(bild('geraet',{obj:a.id}))}</i><span class="m"><b>${esc(a.name)}</b><small>${esc([a.plate,wer(a.who)].filter(Boolean).join(' · '))}</small></span><span class="e"><small>${(n=>n===1?'1 Eintrag':n+' Einträge')([...X,...V].filter(x=>alteSache(x)&&auto(x.obj).id===a.id).length)}</small></span></button>`))+g+block('Doku und Infos',ar.v.map(vz))}
+  else{o=kt+seg+o;if(auto(au)?.weg&&ag)o='<button class="btn" id="azu" data-arc style="margin-bottom:20px">Zurück zum Archiv</button>'+o;
+    if(an&&!(tab==='start'&&mon))o+=`<button class="li" id="aauf"><i>${ic('M4 5h16v4H4zM6 9v10h12V9M10 13h4')}</i><span class="m"><b>Archiv</b><small>Erledigtes, Beendetes und nicht mehr Aktuelles</small></span><span class="e"><b>${an}</b></span></button>`}
+  if([...X,...V,...A,...M].some(x=>x.sample))o+='<p class="soft" style="margin-top:16px">Es sind noch erfundene Beispieleinträge dabei. In den Einstellungen kannst du sie entfernen.</p>';
   $('liste').innerHTML=o}
 /* ---------- Speichern ---------- */
 function toast(t,undo){if(!t)return;clearTimeout(tt);const b=$('toast');b.innerHTML=`<span>${esc(t)}</span>${undo?'<button>Rückgängig</button>':''}`;b.hidden=false;if(undo)b.querySelector('button').onclick=()=>{b.hidden=true;undo()};tt=setTimeout(()=>b.hidden=true,7000)}
@@ -231,31 +246,48 @@ function lies(){const f=D.querySelector('form'),d=new FormData(f),o={...E};for(c
 const anh=x=>`<div><b style="display:block;font-size:15px;font-weight:600">Anhänge</b>${(x.files||[]).map(q=>`<div class="file"><a href="${esc(AS.link(q.id))}" target="_blank" rel="noopener">${esc(q.name)}</a><button type="button" data-f="${esc(q.id)}" aria-label="${esc(q.name)} entfernen">Entfernen</button></div>`).join('')}${AS.bereit()?`<div><span class="btn up" id="upb"><span>PDF oder Foto anhängen</span><input type="file" id="f-file" accept="application/pdf,image/*" aria-label="PDF oder Foto anhängen"></span></div><p class="soft" style="margin-top:8px">Kommt in das Google Drive von ${esc(AS.mail)}.</p>`:'<button type="button" class="btn" data-a="gd" style="margin-top:8px">Google Drive verbinden</button><p class="soft" style="margin-top:8px">Zum Anhängen von PDFs und Fotos.'+(AS.dauer?'':' Google fragt etwa jede Stunde neu.')+'</p>'}</div>`;
 const objs=()=>`<datalist id="objl">${[...new Set([...X,...V].map(q=>q.obj).filter(o=>o&&!auto(o)))].map(q=>`<option value="${esc(q)}">`).join('')}</datalist>`;
 const VOR={geraet:['Ölwechsel','Bremsscheiben und Beläge','Bremsflüssigkeit','Inspektion','TÜV','Winterreifen','Sommerreifen','Luftfilter','Innenraumfilter','Batterie','Zündkerzen','Klimaservice','Reparatur'],gesund:['Hausarzt','Zahnarzt','Hautarzt','Augenarzt','Blutbild','Impfung','Vorsorge','Physiotherapie']};
-const autos=x=>A.filter(a=>!a.weg||auto(x.obj)?.id===a.id).map(a=>[a.id,a.name]);
-const wofuer=(x,i)=>`${A.length?`<fieldset><legend>Wofür?</legend>${chips('auto',[...autos(x),['','Haus oder Gerät']],auto(x.obj)?.id||'')}</fieldset>`:''}${auto(x.obj)?'':`<label>Welches Gerät? (freiwillig)<input name="obj" id="${i}" list="objl" maxlength="40" value="${esc(x.obj)}" placeholder="z. B. Waschmaschine"></label>${objs()}`}`;
-const aneu=()=>({typ:'auto',id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),who:'g'});
-function aform(x){E=x;const alt=A.find(q=>q.id===x.id),n=alt?[...X,...V].filter(q=>auto(q.obj)?.id===x.id).length:0;
-  D.innerHTML=`<form id="af" novalidate><h2>${alt?esc(alt.name):'Neues Auto'}</h2><label>Name<input name="name" id="a-name" maxlength="30" value="${esc(x.name)}" placeholder="z. B. Golf"></label>
-  <div class="two"><label>Kennzeichen<input name="plate" id="a-plate" maxlength="15" value="${esc(x.plate)}"></label><label>Kilometerstand<input name="km" id="a-km" inputmode="numeric" value="${esc(x.km)}"></label></div>
-  <label>Erstzulassung<input type="date" name="ez" id="a-ez" value="${esc(x.ez)}"></label>
+const autos=x=>{const l=reihe();return A.filter(a=>!a.weg||auto(x.obj)?.id===a.id).sort((p,q)=>l.indexOf(p.id)-l.indexOf(q.id)).map(a=>[a.id,a.name])};
+const ablegen=(x,alt)=>alt&&!alteSache(alt)&&(alt.arch||!alt.kind||aktiv(alt))?`<div><button type="button" class="btn" data-a="arch">${alt.arch?'Aus dem Archiv holen':'Ins Archiv'}</button>${alt.arch||!alt.kind?'':`<p class="soft" style="margin-top:8px">Im Archiv wird nicht mehr erinnert${alt.kind==='vertrag'||alt.kind==='kosten'?', und die Kosten zählen nicht mehr mit':''}.</p>`}</div>`:'';
+const wofuer=(x,i)=>`${A.length?`<fieldset><legend>Wofür?</legend>${chips('auto',[...autos(x),['',AN.haus||'Haus oder Gerät']],auto(x.obj)?.id||'')}</fieldset>`:''}${auto(x.obj)?'':`<label>Welches Gerät? (freiwillig)<input name="obj" id="${i}" list="objl" maxlength="40" value="${esc(x.obj)}" placeholder="z. B. Waschmaschine"></label>${objs()}`}`;
+const aneu=art=>({typ:'auto',...(art?{art}:{}),id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),who:'g'});
+function aform(x){E=x;const dg=x.art==='ding',alt=A.find(q=>q.id===x.id),n=alt?[...X,...V].filter(q=>auto(q.obj)?.id===x.id).length:0;
+  D.innerHTML=`<form id="af" novalidate><h2>${alt?esc(alt.name):dg?'Neuer Bereich':'Neues Auto'}</h2><label>Name<input name="name" id="a-name" maxlength="30" value="${esc(x.name)}" placeholder="${dg?'z. B. Waschmaschine oder Garten':'z. B. Golf'}"${dg?' list="objl"':''}></label>${dg?objs():''}
+  ${dg?'':`<div class="two"><label>Kennzeichen<input name="plate" id="a-plate" maxlength="15" value="${esc(x.plate)}"></label><label>Kilometerstand<input name="km" id="a-km" inputmode="numeric" value="${esc(x.km)}"></label></div>
+  <label>Erstzulassung<input type="date" name="ez" id="a-ez" value="${esc(x.ez)}"></label>`}
   <fieldset><legend>Wem gehört es?</legend>${chips('who',leute(),x.who)}</fieldset>
-  ${alt?.note||x.note?`<label>Notizen<textarea name="note" id="a-note" rows="5" maxlength="3000">${esc(x.note)}</textarea></label>`:''}${alt?.files?.length||x.files?.length?anh(x):'<p class="soft">Infos und Papiere zum Auto legst du unter „Akte“ ab.</p>'}
-  ${n?`<p class="soft">Zu diesem Auto gibt es ${n===1?'einen Eintrag':n+' Einträge'}. Wenn ihr es verkauft, tippt auf „Nicht mehr im Besitz“: Die Doku bleibt, die Fristen verschwinden.</p>`:''}
-  <p class="err" id="ferr" role="alert"></p><div class="row">${alt?(n||alt.weg?`<button type="button" class="btn" data-a="aweg">${alt.weg?'Wieder im Besitz':'Nicht mehr im Besitz'}</button>`:'<button type="button" class="btn d" data-a="del">Löschen</button>'):''}<button type="button" class="btn" data-a="zu">Abbrechen</button><button class="btn p">Speichern</button></div></form>`;
+  ${alt?.note||x.note?`<label>Notizen<textarea name="note" id="a-note" rows="5" maxlength="3000">${esc(x.note)}</textarea></label>`:''}${alt?.files?.length||x.files?.length?anh(x):'<p class="soft">Infos und Papiere dazu legst du unter „Akte“ ab.</p>'}
+  ${n?`<p class="soft">${alt.weg?'Liegt im Archiv, mit allem, was dazu eingetragen ist.':`Dazu gibt es ${n===1?'einen Eintrag':n+' Einträge'}. Habt ihr es nicht mehr, tippt auf „Ins Archiv“: Alles bleibt erhalten, taucht aber nicht mehr in den Übersichten auf, und es wird nicht mehr erinnert.`}</p>`:''}
+  <p class="err" id="ferr" role="alert"></p><div class="row">${alt?(n||alt.weg?`<button type="button" class="btn" data-a="aweg">${alt.weg?'Aus dem Archiv holen':'Ins Archiv'}</button>`:'<button type="button" class="btn d" data-a="del">Löschen</button>'):''}<button type="button" class="btn" data-a="zu">Abbrechen</button><button class="btn p">Speichern</button></div></form>`;
   if(!D.open)D.showModal()}
+/* Bereiche anpassen: Reihenfolge und Namen */
+let BE=null;
+const blies=()=>{BE.tab=$('b-tab').value.trim();BE.l.forEach((q,i)=>q.name=$('b-'+i).value.trim())};
+function bform(neu){E=null;if(neu)BE={tab:AN.tab,l:reihe().map(i=>({id:i,name:i==='h'?hausN('Haus, Geräte'):oname(i)}))};
+  const kn=(i,a,t,p,aus)=>`<button type="button" class="btn" data-a="${a}" data-i="${i}" aria-label="${t}" ${aus?'disabled':''}>${ic(p)}</button>`;
+  D.innerHTML=`<form id="bf" novalidate><h2>Bereiche anpassen</h2><label>Name dieser Seite<input id="b-tab" maxlength="16" value="${esc(BE.tab)}" placeholder="Auto, Haus"></label>
+  <div><h3>Reihenfolge und Namen</h3>${BE.l.map((q,i)=>`<div class="bz"><label><input id="b-${i}" maxlength="30" value="${esc(q.name)}" aria-label="Name"></label>${kn(i,'b1',q.name+' nach oben','M12 19V5M6 11l6-6 6 6',!i)}${kn(i,'b2',q.name+' nach unten','M12 5v14M6 13l6 6 6-6',i===BE.l.length-1)}</div>`).join('')}</div>
+  <div class="row"><button type="button" class="btn" data-a="bauto">+ Auto</button><button type="button" class="btn" data-a="bding">+ Eigener Bereich</button></div>
+  <p class="soft">Eigene Bereiche sind zum Beispiel Waschmaschine, Fahrrad oder Garten. Unter „${esc(hausN('Haus, Geräte'))}“ steht alles, was zu keinem davon gehört.</p>
+  <p class="err" id="ferr" role="alert"></p><div class="row"><button type="button" class="btn" data-a="zu">Abbrechen</button><button class="btn p">Speichern</button></div></form>`;
+  if(!D.open)D.showModal()}
+async function bsich(){blies();const er=t=>($('ferr').textContent=t,false),n=[...BE.l.map(q=>q.name),...A.filter(a=>a.weg).map(a=>a.name)].map(q=>q.toLowerCase());
+  if(n.some(q=>!q))return er('Bitte gib jedem Bereich einen Namen.');if(new Set(n).size<n.length)return er('Bitte verwende jeden Namen nur einmal, auch im Archiv.');if(!db||!bereit)return er('Speichern geht gerade nicht.');
+  const h=BE.l.find(q=>q.id==='h').name,z={folge:BE.l.map(q=>q.id),haus:h==='Haus, Geräte'?'':h,tab:BE.tab};
+  try{for(const q of BE.l){const a=A.find(a=>a.id===q.id);if(a&&a.name!==q.name)await db.doc(ort(a)).set(roh({...a,name:q.name,frueher:[...new Set([...(a.frueher||[]),a.name])]}))}
+    await db.doc('einstellungen/ansicht').set(z);AN=z;zeig();return true}catch{return er('Speichern geht gerade nicht.')}}
 function vform(x){E=x;const alt=V.find(q=>q.id===x.id),g=x.area==='geraet';
   if(x.akte){D.innerHTML=`<form id="vf" novalidate><h2>${alt?esc(alt.title):'Neue Info'}</h2>
   ${g?wofuer(x,'v-obj'):''}${g&&auto(x.obj)?'':`<fieldset><legend>Für wen?</legend>${chips('who',leute(),x.who)}</fieldset>`}
   <label>Thema<input name="title" id="v-title" list="vorl" maxlength="80" value="${esc(x.title)}" placeholder="${g?'z. B. Reifen':'z. B. Impfpass'}"></label><datalist id="vorl">${(g?['Reifen','Öl','Fahrzeugpapiere','Schlüssel','Radio','Versicherung','Bedienungsanleitung']:['Impfpass','Blutgruppe','Brille','Medikamente','Allergien']).map(q=>`<option value="${q}">`).join('')}</datalist>
-  <label>Info<textarea name="note" id="v-note" rows="6" maxlength="3000">${esc(x.note)}</textarea></label>${anh(x)}
+  <label>Info<textarea name="note" id="v-note" rows="6" maxlength="3000">${esc(x.note)}</textarea></label>${anh(x)}${ablegen(x,alt)}
   <p class="err" id="ferr" role="alert"></p><div class="row">${alt?'<button type="button" class="btn d" data-a="del">Löschen</button>':''}<button type="button" class="btn" data-a="zu">Abbrechen</button><button class="btn p">Speichern</button></div></form>`;if(!D.open)D.showModal();return}
   D.innerHTML=`<form id="vf" novalidate><h2>${alt?esc(alt.title):g?'Was wurde gemacht?':'Arztbesuch festhalten'}</h2>
   ${alt?'<button type="button" class="btn" data-a="noch">Heute wieder gemacht</button>':''}
   ${g?wofuer(x,'v-obj'):''}${g&&auto(x.obj)?'':`<fieldset><legend>Für wen?</legend>${chips('who',leute(),x.who)}</fieldset>`}
   <label>${g?'Arbeit':'Arzt oder Anlass'}<input name="title" id="v-title" list="vorl" maxlength="80" value="${esc(x.title)}" placeholder="${g?'z. B. Ölwechsel':'z. B. Hausarzt'}"></label><datalist id="vorl">${[...new Set([...V.filter(v=>v.area===x.area).map(v=>v.title),...VOR[x.area]])].map(q=>`<option value="${esc(q)}">`).join('')}</datalist>
-  <div class="two"><label>Datum<input type="date" name="date" id="v-date" value="${esc(x.date)}"></label>${g&&(auto(x.obj)||!A.length||x.km)?`<label>Kilometerstand<input name="km" id="v-km" inputmode="numeric" value="${esc(x.km)}"></label>`:''}</div>
+  <div class="two"><label>Datum<input type="date" name="date" id="v-date" value="${esc(x.date)}"></label>${g&&(wagenA(x.obj)||!A.length||x.km)?`<label>Kilometerstand<input name="km" id="v-km" inputmode="numeric" value="${esc(x.km)}"></label>`:''}</div>
   <div class="two"><label>${g?'Werkstatt':'Praxis'}<input name="provider" id="v-prov" maxlength="60" value="${esc(x.provider)}"></label><label>Kosten in Euro<input name="amountText" id="v-am" inputmode="decimal" value="${esc(x.amountText??(x.amount?x.amount.toFixed(2).replace('.',','):''))}"></label></div>
-  <label>${g?'Notiz':'Ergebnis'}<textarea name="note" id="v-note" rows="4" maxlength="3000">${esc(x.note)}</textarea></label>${anh(x)}
+  <label>${g?'Notiz':'Ergebnis'}<textarea name="note" id="v-note" rows="4" maxlength="3000">${esc(x.note)}</textarea></label>${anh(x)}${ablegen(x,alt)}
   <p class="err" id="ferr" role="alert"></p><div class="row">${alt?'<button type="button" class="btn d" data-a="del">Löschen</button>':''}<button type="button" class="btn" data-a="zu">Abbrechen</button><button class="btn p">Speichern</button></div></form>`;
   if(!D.open)D.showModal()}
 const vneu=()=>({...au0(),id:'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),area:tab,who:F.length===1?F[0]:tab==='gesund'?P[0].id:'g',date:iso(heute())});
@@ -264,7 +296,7 @@ const wieder=x=>x.typ==='muell'?(x.id?meform(x):mform()):x.typ?aform(x):x.area?v
 D.addEventListener('close',()=>{putz(HOCH);HOCH=[]});
 /* Ablage in Drive: Unterordner nach Bereich, Kennzeichen bleibt auch nach Umbenennen gleich */
 function ablage(o,q){const k=o.typ==='auto'?'geraet':o.area||o.kind,t=String(o.title||'').trim(),a=o.typ==='auto'?{id:o.id,name:o.name||'Auto'}:k==='geraet'?auto(o.obj):null,g=String(o.obj||t||'').trim();
-  const pfad=k==='vertrag'?[['vertrag','Verträge'],['v-'+o.id,t||'Ohne Namen']]:k==='kosten'?[['kosten','Kosten']]:k==='gesund'?[['gesund','Gesundheit'],['p-'+(o.who||'g'),wer(o.who)]]:a?[['autos','Autos'],['a-'+a.id,a.name]]:[['haus','Haus und Geräte'],...(g?[['h-'+g.toLowerCase().replace(/[^a-z0-9äöüß]+/g,'-').slice(0,40),g]]:[])];
+  const pfad=k==='vertrag'?[['vertrag','Verträge'],['v-'+o.id,t||'Ohne Namen']]:k==='kosten'?[['kosten','Kosten']]:k==='gesund'?[['gesund','Gesundheit'],['p-'+(o.who||'g'),wer(o.who)]]:a?[wagenA(a.id)||(o.typ==='auto'&&o.art!=='ding')?['autos','Autos']:['haus','Haus und Geräte'],['a-'+a.id,a.name]]:[['haus','Haus und Geräte'],...(g?[['h-'+g.toLowerCase().replace(/[^a-z0-9äöüß]+/g,'-').slice(0,40),g]]:[])];
   const e=/\.[a-z0-9]{2,5}$/i.exec(q.name)?.[0]||(q.type==='application/pdf'?'.pdf':''),n=(t||q.name.slice(0,q.name.length-e.length)).replace(/[\\/:*?"<>|]+/g,' ').trim().slice(0,80);
   return{pfad,name:(o.akte||o.typ?'':(o.area&&pd(o.date)?o.date:iso(heute()))+' ')+n+e.toLowerCase()}}
 const GF=d=>({'neu-verbinden':d==='Drive'?'Die Verbindung zu Google Drive ist abgelaufen. Verbinde sie neu und wähle die Datei noch einmal.':'Die Verbindung zu Google Kalender ist abgelaufen. Verbinde sie neu.','kein-zugriff':`Google ${d} hat den Zugriff nicht erlaubt. Verbinde es noch einmal und setze dabei ${d==='Drive'?'den Haken bei Google Drive':'alle Haken'}.`,'api-aus':`Die Google ${d==='Drive'?'Drive':'Calendar'} API ist in Google Cloud noch nicht aktiviert.`,'voll':'Der Speicherplatz in diesem Google Drive ist voll.','abgebrochen':'Die Verbindung wurde abgebrochen.','abgelaufen':'Das hat zu lange gedauert. Verbinde es noch einmal.','kein-konto':'Dein Anmeldekonto ist in Cloudflare bei ERLAUBT nicht eingetragen.','einrichtung':'Die Cloudflare-Verbindung ist noch nicht fertig eingerichtet.','geheimnis':'GOOGLE_ID oder GOOGLE_GEHEIM stimmt in Cloudflare nicht.','netz':'Keine Verbindung. Prüfe dein Netz und versuche es noch einmal.'});
@@ -286,7 +318,7 @@ function form(x){E=x;const v=x.kind==='vertrag',k=x.kind==='kosten',alt=X.find(q
   ${alt?'':`<fieldset><legend>Was ist es?</legend>${chips('kind',Object.entries(K).map(([a,b])=>[a,b[1]]),x.kind)}</fieldset>`}
   ${x.kind==='geraet'?wofuer(x,'f-obj'):''}${x.kind==='geraet'&&auto(x.obj)?'':`<fieldset><legend>Für wen?</legend>${chips('who',leute(),x.who)}</fieldset>`}
   <label>Bezeichnung<input name="title" id="f-title" maxlength="80" value="${esc(x.title)}" placeholder="${v?'z. B. Handyvertrag':k?'z. B. Miete':x.kind==='geraet'?'z. B. TÜV':'z. B. Tetanus-Auffrischung'}"></label>
-  ${geld&&A.length?`<label>Gehört zu einem Auto?<select name="auto" id="f-auto">${opt([['','Nein'],...autos(x)],auto(x.obj)?.id||'')}</select></label>`:''}
+  ${geld&&A.length?`<label>${A.some(a=>a.art==='ding')?'Gehört zu etwas?':'Gehört zu einem Auto?'}<select name="auto" id="f-auto">${opt([['','Nein'],...autos(x)],auto(x.obj)?.id||'')}</select></label>`:''}
   ${v?`<label>Anbieter<input name="provider" id="f-prov" maxlength="60" value="${esc(x.provider)}"></label>`:''}
   ${geld?`<div class="two"><label>Betrag in Euro<input name="amountText" id="f-am" inputmode="decimal" value="${esc(x.amountText??(x.amount?String(x.amount.toFixed(2)).replace('.',','):''))}"></label><label>Zahlung<select name="every" id="f-ev">${opt(Object.entries(EV),x.every||1)}</select></label></div><label>Kategorie<select name="cat" id="f-cat">${opt(KAT.map(c=>[c,c]),x.cat||'Sonstiges')}</select></label>`:''}
   ${v?`<label>Nächste Abbuchung (freiwillig)<input type="date" name="pay" id="f-pay" value="${esc(x.pay)}"></label><p class="soft" style="margin-top:-8px">Dann steht auch die Zahlung im Kalender, mit Erinnerung 3 Tage vorher.</p>`:''}
@@ -295,7 +327,7 @@ function form(x){E=x;const v=x.kind==='vertrag',k=x.kind==='kosten',alt=X.find(q
   ${geld?'':`<label>Wiederholt sich<select name="repeat" id="f-rp">${opt([[0,'nicht'],[1,'jeden Monat'],[3,'alle 3 Monate'],[6,'alle 6 Monate'],[12,'jedes Jahr'],[24,'alle 2 Jahre'],[36,'alle 3 Jahre'],[60,'alle 5 Jahre'],[120,'alle 10 Jahre']],x.repeat||0)}</select></label>`}
   <fieldset><legend>Vorher erinnern</legend>${chips('lead',[[60,'60 Tage'],[30,'30 Tage'],[14,'14 Tage'],[3,'3 Tage']],x.lead||[30,3],'checkbox')}</fieldset>
   <label>Kalender<select name="kal" id="f-kal">${opt([['','Automatisch nach Person'],...[...new Set([...kNamen().filter(n=>!kEin()||KZ.ids[n]),...(x.kal&&x.kal!=='-'?[x.kal]:[])])].map(n=>[n,kSchild(n)]),['-','Nicht übertragen']],x.kal||'')}</select></label>
-  <label>Notiz<textarea name="note" id="f-note" rows="2" maxlength="600">${esc(x.note)}</textarea></label>${anh(x)}<p class="soft">Bitte keine IBANs, Passwörter oder PINs eintragen. Der Inhalt von Anhängen wird nicht geprüft.</p>
+  <label>Notiz<textarea name="note" id="f-note" rows="2" maxlength="600">${esc(x.note)}</textarea></label>${anh(x)}<p class="soft">Bitte keine IBANs, Passwörter oder PINs eintragen. Der Inhalt von Anhängen wird nicht geprüft.</p>${ablegen(x,alt)}
   <p class="err" id="ferr" role="alert"></p>
   <div class="row">${alt?'<button type="button" class="btn d" data-a="del">Löschen</button>':''}<button type="button" class="btn" data-a="zu">Abbrechen</button><button class="btn p">Speichern</button></div></form>`;
   if(!D.open)D.showModal()}
@@ -310,6 +342,7 @@ D.addEventListener('submit',async e=>{e.preventDefault();
   if(e.target.id==='df'){const x=X.find(q=>q.id===E.id),n=$('nd')?.value,am=$('nam').value,no=$('nn').value.trim(),er=t=>$('ferr').textContent=t;if(!pd(am)||($('nd')&&!pd(n)))return er('Bitte wähle ein Datum.');if(geheim(no))return er('Das sieht nach IBAN, PIN oder Passwort aus. Bitte entfernen.');
     const km=+($('nkm')?.value||'').replace(/\D/g,''),v={...vneu(),area:x.kind,who:x.who,title:x.title,date:am};if(x.obj)v.obj=x.obj;if(km)v.km=km;if(no)v.note=no;
     if(await sichern(v,'')&&await sichern(n?{...x,date:n}:{...x,done:true},'')){D.close();toast('Erledigt und im Verlauf notiert',async()=>{await sichern(x,'Zurückgenommen');db.doc(ort(v)).delete().catch(()=>{})})}return}
+  if(e.target.id==='bf'){if(await bsich()){D.close();toast('Gespeichert')}return}
   if(e.target.id==='mf')return D.close();
   if(e.target.id==='i1')return impSchau($('i-t').value);if(e.target.id==='i2')return impLos();
   if(e.target.id==='kg'){const d=new FormData(e.target),ids={...KZ.ids},alt=new Map(Object.entries(ids).map(([n,i])=>[i,n]));
@@ -321,14 +354,14 @@ D.addEventListener('submit',async e=>{e.preventDefault();
     try{await db.doc('einstellungen/kalender').set({wer:w,ids:KZ.ids,bei:KZ.bei,mehr:[...new Set(String(d.get('mehr')).split(',').map(q=>q.trim()).filter(Boolean))]});KA='kalender';setTimeout(kdlg,0);toast('Gespeichert')}catch{toast('Speichern geht gerade nicht.')}return}
   if(e.target.id==='me'){const o=lies(),er=t=>$('ferr').textContent=t;if(!o.name)return er('Bitte gib eine Bezeichnung ein.');if(!o.dates&&!pd(o.start))return er('Bitte wähle ein Datum.');const r={};for(const k of['typ','id','name','quelle','dates','start'])if(o[k])r[k]=o[k];if(!o.dates)r.weeks=+o.weeks;
     if(await sichern(r,'Gespeichert',M.find(m=>m.id===o.id)))mform();return}
-  if(e.target.id==='af'){const o=lies(),er=t=>$('ferr').textContent=t,alt=A.find(q=>q.id===o.id);if(!o.name)return er('Bitte gib dem Auto einen Namen.');if(A.some(a=>a.id!==o.id&&a.name.toLowerCase()===o.name.toLowerCase()))return er('Ein Auto mit diesem Namen gibt es schon.');
-    o.km=+String(o.km||'').replace(/\D/g,'');if(alt&&alt.name!==o.name)o.frueher=[...new Set([...(alt.frueher||[]),alt.name])];const r={};for(const k of['typ','id','name','plate','ez','km','who','weg','note','files','frueher'])if(o[k])r[k]=o[k];
+  if(e.target.id==='af'){const o=lies(),er=t=>$('ferr').textContent=t,alt=A.find(q=>q.id===o.id);if(!o.name)return er('Bitte gib einen Namen ein.');if(A.some(a=>a.id!==o.id&&a.name.toLowerCase()===o.name.toLowerCase()))return er('Diesen Namen gibt es schon.');
+    o.km=+String(o.km||'').replace(/\D/g,'');if(alt&&alt.name!==o.name)o.frueher=[...new Set([...(alt.frueher||[]),alt.name])];const r={};for(const k of['typ','id','name','plate','ez','km','who','art','weg','note','files','frueher'])if(o[k])r[k]=o[k];
     if(geheim(String(o.note||'')))return er('Das sieht nach IBAN, Kartennummer, PIN oder Passwort aus. Bitte entfernen.');
     if(await sichern(r,'Gespeichert',alt)){D.close();putz(alt?.files);if(!alt){tab='geraet';au=r.id;zeig()}}return}
   if(e.target.id==='vf'){const o=lies(),er=t=>$('ferr').textContent=t;if(!o.title)return er(o.akte?'Bitte gib ein Thema ein.':o.area==='gesund'?'Bitte gib Arzt oder Anlass ein.':'Bitte gib ein, was gemacht wurde.');if(!o.akte&&!pd(o.date))return er('Bitte wähle ein Datum.');
     if(geheim([o.title,o.provider,o.note,o.obj].join(' \n ')))return er('Das sieht nach IBAN, Kartennummer, PIN oder Passwort aus. Bitte entfernen, das gehört nicht in diese App.');
     o.amount=zahl(o.amountText);if(isNaN(o.amount))return er('Den Betrag verstehe ich nicht. Beispiel: 39,90');o.km=+String(o.km||'').replace(/\D/g,'');const r={},alt=V.find(q=>q.id===o.id);
-    for(const k of['id','area','akte','who','obj','title','date','km','provider','amount','note','files'])if(o[k])r[k]=o[k];
+    for(const k of['id','area','akte','arch','who','obj','title','date','km','provider','amount','note','files'])if(o[k])r[k]=o[k];
     if(await sichern(r,'Gespeichert',alt)){D.close();putz(alt?.files)}return}
   const o=lies(),err=t=>$('ferr').textContent=t,g=o.kind==='vertrag'||o.kind==='kosten';
   if(!o.title)return err('Bitte gib eine Bezeichnung ein.');
@@ -337,7 +370,7 @@ D.addEventListener('submit',async e=>{e.preventDefault();
   if(!g&&!pd(o.date))return err('Bitte wähle ein Datum.');
   for(const k of['renew','repeat'])if(o[k]!=null)o[k]=+o[k];
   const erl={vertrag:['obj','pay','provider','amount','every','cat','notice','renew','cancelled'],kosten:['obj','amount','every','cat'],geraet:['repeat','done','obj'],gesund:['repeat','done']}[o.kind],r={};
-  for(const k of['id','kind','who','title','date','lead','note','files','kal',...erl])if(o[k]!=null&&o[k]!=='')r[k]=o[k];
+  for(const k of['id','kind','who','title','date','lead','note','files','kal','arch',...erl])if(o[k]!=null&&o[k]!=='')r[k]=o[k];
   const vh=X.find(q=>q.id===o.id);if(await sichern(r,'Gespeichert',vh)){D.close();putz(vh?.files)}});
 D.addEventListener('click',e=>{const fw=e.target.closest('[data-f]');if(fw){const o=lies();o.files=o.files.filter(q=>q.id!==fw.dataset.f);return wieder(o)}
   const me=e.target.closest('[data-me]');if(me)return meform(M.find(m=>m.id===me.dataset.me));
@@ -345,7 +378,11 @@ D.addEventListener('click',e=>{const fw=e.target.closest('[data-f]');if(fw){cons
   const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;if(a==='pneu'){lp();PE.push({id:'p'+Date.now().toString(36),name:'',zahlt:false});einst();return $('p-'+(PE.length-1)).focus()}
 const x=[...X,...V,...A,...M].find(q=>q.id===E?.id);
   if(a==='mneu')return meform({typ:'muell',id:'m'+Date.now().toString(36),weeks:2});if(a==='mzur')return mform();if(a==='mics')return speichern('Muell',muellEv());if(a==='del'&&x.typ==='muell')return weg(x).then(mform);
-  if(a==='aweg'){D.close();sichern({...x,weg:!x.weg},x.weg?'Wieder im Besitz':'Als nicht mehr im Besitz markiert',x)}
+  if(a==='aweg'){D.close();const l=x.weg?[]:X.filter(q=>(q.kind==='vertrag'||q.kind==='kosten')&&auto(q.obj)?.id===x.id&&aktiv(q)).map(q=>q.title);if(!x.weg&&au===x.id)au='';arc=false;
+    sichern({...x,weg:!x.weg},x.weg?'Wieder da':'Im Archiv'+(l.length?`. Läuft noch: ${l.join(', ')}`:''),x)}
+  if(a==='arch'){D.close();sichern({...x,arch:!x.arch},x.arch?'Wieder da':'Im Archiv',x)}
+  if(a==='b1'||a==='b2'){const i=+e.target.closest('[data-i]').dataset.i,j=i+(a==='b1'?-1:1);blies();if(BE.l[j]){[BE.l[i],BE.l[j]]=[BE.l[j],BE.l[i]];bform();D.querySelector(`[data-i="${j}"][data-a=${a}]:not(:disabled)`)?.focus()}return}
+  if(a==='bauto'||a==='bding')return bsich().then(ok=>ok&&aform(aneu(a==='bding'?'ding':'')))
   if(a==='noch'){const n={...vneu(),area:x.area,who:x.who,title:x.title};delete n.obj;for(const k of['obj','provider'])if(x[k])n[k]=x[k];vform(n);D.scrollTop=0;return}
   if(a==='zu')D.close();
   if(a==='inst'){D.close();BZ.installieren()}
@@ -355,7 +392,7 @@ const x=[...X,...V,...A,...M].find(q=>q.id===E?.id);
   if(a==='unk'){D.close();sichern({...x,cancelled:false},'Kündigung zurückgenommen',x)}
   if(a==='offen'){D.close();sichern({...x,done:false},'Wieder offen',x)}
   if(a==='done'){let n='';if(+x.repeat){n=addM(pd(x.date),+x.repeat);if(n<heute())n=addM(heute(),+x.repeat);n=iso(n)}
-    D.innerHTML=`<form id="df" novalidate><h2>${esc(x.title)} ist erledigt</h2><div class="two"><label>Erledigt am<input type="date" id="nam" value="${iso(heute())}"></label>${x.kind==='geraet'&&(auto(x.obj)||!A.length)?'<label>Kilometerstand<input id="nkm" inputmode="numeric"></label>':''}</div><label>${x.kind==='gesund'?'Ergebnis':'Notiz'}<textarea id="nn" rows="3" maxlength="3000"></textarea></label>${n?`<label>Nächstes Mal fällig am<input type="date" id="nd" value="${n}"></label><p class="soft">Vorschlag aus dem Rhythmus. Steht auf dem Bericht oder im Impfpass etwas anderes, trag das ein.</p>`:''}<p class="err" id="ferr" role="alert"></p><div class="row"><button type="button" class="btn" data-a="zu">Abbrechen</button><button class="btn p">Übernehmen</button></div></form>`}
+    D.innerHTML=`<form id="df" novalidate><h2>${esc(x.title)} ist erledigt</h2><div class="two"><label>Erledigt am<input type="date" id="nam" value="${iso(heute())}"></label>${x.kind==='geraet'&&(wagenA(x.obj)||!A.length)?'<label>Kilometerstand<input id="nkm" inputmode="numeric"></label>':''}</div><label>${x.kind==='gesund'?'Ergebnis':'Notiz'}<textarea id="nn" rows="3" maxlength="3000"></textarea></label>${n?`<label>Nächstes Mal fällig am<input type="date" id="nd" value="${n}"></label><p class="soft">Vorschlag aus dem Rhythmus. Steht auf dem Bericht oder im Impfpass etwas anderes, trag das ein.</p>`:''}<p class="err" id="ferr" role="alert"></p><div class="row"><button type="button" class="btn" data-a="zu">Abbrechen</button><button class="btn p">Übernehmen</button></div></form>`}
   if(a==='kal'){const f=naechste(x),q=s=>encodeURIComponent(s),t=s=>iso(s).replace(/-/g,'');$('kal').hidden=false;
     $('kal').innerHTML=`<p>${kVon(x)==='-'?'Dieser Eintrag ist auf „nicht übertragen“ gestellt.':'Gehört in den Kalender <b>'+esc(kVon(x))+'</b>.'}</p>${DL?'<button type="button" class="btn" data-a="ics">Kalenderdatei mit allen Erinnerungen</button><br>':''}<a target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&amp;text=${q(f.was+': '+x.title)}&amp;dates=${t(f.d)}/${t(addD(f.d,1))}">Nur den Termin in Google Kalender öffnen</a>`}
   if(a==='ics')speichern(x.title,fristEv([x]));
@@ -385,7 +422,7 @@ const kWer=w=>KZ.wer[w||'g']||wer(w),kMuell=()=>KZ.wer.muell||'Müll',kVon=x=>x.
 const kSchild=n=>{const m=KZ.bei[KZ.ids[n]];return m&&m!==n?`${n} (${m})`:n};
 const kNamen=()=>[...new Set([...P.map(p=>kWer(p.id)),kWer('g'),kMuell(),...KZ.mehr].filter(n=>n!=='-'))];
 function gruppen(){const m=new Map(),g=k=>{m.has(k)||m.set(k,{n:k,x:[],mu:false});return m.get(k)};
-  for(const x of X){if(!erinn(x).length)continue;const k=KA==='kalender'?kVon(x):x.kind==='geraet'?auto(x.obj)?.name||'Haus und Geräte':K[x.kind]?.[0];if(k&&k!=='-')g(k).x.push(x)}
+  for(const x of X){if(!erinn(x).length)continue;const k=KA==='kalender'?kVon(x):x.kind==='geraet'?auto(x.obj)?.name||hausN():K[x.kind]?.[0];if(k&&k!=='-')g(k).x.push(x)}
   if(M.some(q=>abholung(q).length)){const k=KA==='kalender'?kMuell():'Müll';if(k!=='-')g(k).mu=true}
   return[...m.values()].sort((p,q)=>p.n.localeCompare(q.n,'de'))}
 function kdlg(){E=null;const g=gruppen();
@@ -464,7 +501,7 @@ function imp(text='',fehl=''){E=null;IM=null;D.innerHTML=`<form id="i1" novalida
 function impSchau(t,zu={}){try{IM={...impLies(t,zu),t,zu}}catch(e){return imp(t,typeof e==='string'?e:'Der Text lässt sich nicht lesen.')}
   const z=(q,r)=>`<div class="push"><b>${esc(q.name)}</b><span class="soft">${esc([q.k,...r].filter(Boolean).join(' · '))}</span></div>`,info=q=>{const x=q.x,f=x.kind&&naechste(x);return[x.typ==='auto'?x.plate:'',x.typ!=='muell'?wer(x.who):'',x.amount?eur(x.amount)+(x.every?' '+EV[x.every]:''):'',f?`${f.was}: ${fd(f.d)}`:x.akte?'':x.area?fd(pd(x.date)):x.dates?x.dates.length+' Termine':x.start?'ab '+fd(pd(x.start)):'']};
   const zh=(q,i)=>`<label class="push" style="display:flex;gap:14px;align-items:center;cursor:pointer"><input type="checkbox" data-n="${i}" ${q.vor?'':'checked'} style="flex:none;width:24px;height:24px;min-height:0;margin:0;accent-color:var(--on);box-shadow:none"><span><b>${esc(q.name)}</b><span class="soft" style="font-weight:400">${esc([q.alt?'Auto wird ergänzt':q.x.akte?'Akte':q.k,...info(q)].filter(Boolean).join(' · '))}</span></span></label>`,fest=IM.neu.map((q,i)=>[q,i]);
-  D.innerHTML=`<form id="i2"><h2>${IM.neu.length===1?'1 neuer Eintrag':IM.neu.length+' neue Einträge'}</h2>${IM.falsch.length?`<div><h3>Nicht lesbar, wird ausgelassen</h3>${IM.falsch.map(q=>z(q,[q.e])).join('')}</div>`:''}${IM.wahl.map((q,i)=>`<label>Welches Auto ist „${esc(q.name)}“?<select id="i-w${i}" data-w="${esc(q.name.toLowerCase())}">${opt([['','Neu anlegen'],...A.map(a=>[a.id,a.name])],q.id)}</select></label>`).join('')}${fest.some(([q])=>!q.vor)?`<div><h3>Wird übernommen</h3>${fest.filter(([q])=>!q.vor).map(([q,i])=>zh(q,i)).join('')}</div>`:''}${fest.some(([q])=>q.vor)?`<div><h3>Vorschläge, bei Bedarf anhaken</h3>${fest.filter(([q])=>q.vor).map(([q,i])=>zh(q,i)).join('')}</div>`:''}${IM.da.length?`<div><h3>Gibt es schon, wird ausgelassen</h3>${IM.da.map(q=>z(q,[])).join('')}</div>`:''}<p class="err" id="ferr" role="alert"></p><div class="row"><button type="button" class="btn" data-a="imp">Zurück</button>${IM.neu.length?'<button class="btn p">Übernehmen</button>':''}</div></form>`;D.scrollTop=0}
+  D.innerHTML=`<form id="i2"><h2>${IM.neu.length===1?'1 neuer Eintrag':IM.neu.length+' neue Einträge'}</h2>${IM.falsch.length?`<div><h3>Nicht lesbar, wird ausgelassen</h3>${IM.falsch.map(q=>z(q,[q.e])).join('')}</div>`:''}${IM.wahl.map((q,i)=>`<label>Welches Auto ist „${esc(q.name)}“?<select id="i-w${i}" data-w="${esc(q.name.toLowerCase())}">${opt([['','Neu anlegen'],...A.filter(a=>a.art!=='ding').map(a=>[a.id,a.name])],q.id)}</select></label>`).join('')}${fest.some(([q])=>!q.vor)?`<div><h3>Wird übernommen</h3>${fest.filter(([q])=>!q.vor).map(([q,i])=>zh(q,i)).join('')}</div>`:''}${fest.some(([q])=>q.vor)?`<div><h3>Vorschläge, bei Bedarf anhaken</h3>${fest.filter(([q])=>q.vor).map(([q,i])=>zh(q,i)).join('')}</div>`:''}${IM.da.length?`<div><h3>Gibt es schon, wird ausgelassen</h3>${IM.da.map(q=>z(q,[])).join('')}</div>`:''}<p class="err" id="ferr" role="alert"></p><div class="row"><button type="button" class="btn" data-a="imp">Zurück</button>${IM.neu.length?'<button class="btn p">Übernehmen</button>':''}</div></form>`;D.scrollTop=0}
 async function impLos(){const an=[...D.querySelectorAll('[data-n]:checked')].map(q=>IM.neu[+q.dataset.n]),l=an.map(q=>q.x),b=D.querySelector('.btn.p'),fertig=[];if(!l.length)return $('ferr').textContent='Bitte hake mindestens einen Eintrag an.';
   if(IM.neu.some(q=>q.x.typ==='auto'&&!q.alt&&!an.includes(q)&&l.some(x=>x.obj===q.x.id)))return $('ferr').textContent='Das Auto muss mit angehakt sein, weil die anderen Einträge dazugehören.';b.disabled=true;b.textContent='Wird übernommen …';
   for(const x of l){if(!await sichern(x,''))break;fertig.push(x)}
@@ -481,11 +518,11 @@ function einst(){E=null;const l=X.flatMap(erinn).sort((p,q)=>p.d-q.d).slice(0,3)
   <div class="row"><button type="button" class="btn" data-a="zu">Schließen</button><button class="btn p">Speichern</button></div></form>`;if(!D.open)D.showModal()}
 /* ---------- Bedienung ---------- */
 $('neu').onclick=()=>doku()&&sub==='akte'?vform(aktneu()):doku()&&sub==='verlauf'?vform(vneu()):form(neu());$('bset').onclick=()=>{PE=P.map(p=>({...p}));einst()};
-$('fil').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('neu'in b.dataset)return aform(aneu());if(b.dataset.u!=null){au=b.dataset.u;return zeig()}const w=b.dataset.w;F=!w?[]:F.includes(w)?F.filter(q=>q!==w):[...F,w];if(F.length===P.length+1)F=[];merke();zeig()};
-const geh=t=>{tab=t;mon=null;merke();zeig();scrollTo(0,0)};
+$('fil').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('neu'in b.dataset)return aform(aneu());if('anp'in b.dataset)return bform(true);arc=false;if(b.dataset.u!=null){au=b.dataset.u;return zeig()}const w=b.dataset.w;F=!w?[]:F.includes(w)?F.filter(q=>q!==w):[...F,w];if(F.length===P.length+1)F=[];merke();zeig()};
+const geh=t=>{if(auto(au)?.weg)au='';tab=t;mon=null;arc=false;merke();zeig();scrollTo(0,0)};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)geh(b.dataset.t)};
 $('jahr').onclick=e=>{const b=e.target.closest('button');if(b){mon=mon===b.dataset.m?null:b.dataset.m;zeig()}};
-$('liste').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s){sub=b.dataset.s;return zeig()}if('ka'in b.dataset)return kalAn(false);if('mu'in b.dataset)return mform();if(b.id==='aedit')return aform(A.find(a=>a.id===au));const v=V.find(q=>q.id===b.dataset.v);if(v)return vform(v);if(b.id==='zuk')return geh('kosten');if(b.id==='allem'){mon=null;return zeig()}const x=X.find(q=>q.id===b.dataset.id);if(x)form(x)};
+$('liste').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s){sub=b.dataset.s;return zeig()}if(b.id==='aauf'){arc=true;zeig();return scrollTo(0,0)}if(b.id==='azu'){arc='arc'in b.dataset;if(arc)au='';zeig();return scrollTo(0,0)}if(b.dataset.alt){tab='geraet';au=b.dataset.alt;arc=false;merke();zeig();return scrollTo(0,0)}if('ka'in b.dataset)return kalAn(false);if('mu'in b.dataset)return mform();if(b.id==='aedit')return aform(A.find(a=>a.id===au));const v=V.find(q=>q.id===b.dataset.v);if(v)return vform(v);if(b.id==='zuk')return geh('kosten');if(b.id==='allem'){mon=null;return zeig()}const x=X.find(q=>q.id===b.dataset.id);if(x)form(x)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)zeig()});
 zeig();
 const hot=null;hot?.snapshot?.(()=>D.open&&($('ef')||$('vf')||$('af')||$('me'))?{e:lies()}:{});
@@ -510,6 +547,7 @@ async function zurueck(){const r=await BZ.rueckkehr;let e=null;try{e=JSON.parse(
   db.collection('verlauf').onSnapshot(s=>{V=s.docs.map(d=>({...d.data(),id:d.id})).filter(v=>K[v.area]&&v.title);zeig()},()=>{});
   db.collection('autos').onSnapshot(s=>{A=s.docs.map(d=>({...d.data(),name:String(d.data().name||'Auto'),id:d.id,typ:'auto'}));zeig();frisch('autos',s)},()=>{});
   db.doc('einstellungen/kalender').onSnapshot(s=>{if(s.exists){const d=s.data();KZ={wer:Object.fromEntries(Object.entries(d.wer||{}).map(([k,v])=>[k,String(v)])),mehr:Array.isArray(d.mehr)?d.mehr.map(String):[],ids:Object.fromEntries(Object.entries(d.ids||{}).map(([k,v])=>[k,String(v)])),bei:Object.fromEntries(Object.entries(d.bei||{}).map(([k,v])=>[k,String(v)]))}}frisch('kalender',s)},()=>{});
+  db.doc('einstellungen/ansicht').onSnapshot(s=>{if(s.exists){const d=s.data();AN={folge:Array.isArray(d.folge)?d.folge.map(String):[],haus:String(d.haus||''),tab:String(d.tab||'')};zeig()}},()=>{});
   db.collection('muell').onSnapshot(s=>{M=s.docs.map(d=>({...d.data(),name:String(d.data().name||'Tonne'),id:d.id,typ:'muell'})).sort((p,q)=>p.name.localeCompare(q.name,'de'));zeig();frisch('muell',s)},()=>{});
   let erst=true;
   db.collection('eintraege').onSnapshot(s=>{if(!s.docs.length&&s.metadata?.fromCache)return;clearTimeout(uhr);X=s.docs.map(d=>({...d.data(),id:d.id}));bereit=true;zeig();frisch('eintraege',s);if(erst){erst=false;zurueck();hot?.ready?hot.ready(start):start(hot?.data)}},()=>{clearTimeout(uhr);fehl('Bitte öffne die Seite neu.')});
