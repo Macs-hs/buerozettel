@@ -36,7 +36,7 @@ Einstellungen → Daten importieren. Der Text ist JSON, alle Listen sind freiwil
 - `date` ist bei Verträgen das Laufzeitende, bei Kosten die nächste Abbuchung. Verträge können die nächste Abbuchung zusätzlich in `pay` haben.
 - `cat`: Wohnen, Energie, Versicherung, Internet und Handy, Auto, Mobilität, Abos, Unterhaltung, Sport und Verein, Kontoführung, Sparen, Sonstiges.
 - `area` im Verlauf: geraet oder gesund.
-- Tonnen mit `"still": true` stehen nur in der App, ohne Erinnerung am Vorabend.
+- Tonnen mit `"still": true` stehen am Abholtag ohne Erinnerung im Kalender, mit `"still": "app"` nur in der App. Ohne Angabe wird am Vorabend erinnert.
 - Einträge können in `link` die Adresse des Kundenbereichs haben.
 - Autos und alle Einträge können `note` haben. Mit `"vorschlag": true` ist eine Zeile in der Vorschau erst einmal nicht angehakt.
 - Einträge im `verlauf` mit `"akte": true` sind dauerhafte Infos und brauchen kein Datum, nur `title` und `note`.
