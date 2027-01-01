@@ -350,8 +350,19 @@ function aform(x){E=x;const dg=x.art==='ding',alt=A.find(q=>q.id===x.id),n=alt?[
   <fieldset><legend>Wem gehört es?</legend>${chips('who',leute(),x.who)}</fieldset>
   ${alt?.note||x.note?`<label>Notizen<textarea name="note" id="a-note" rows="5" maxlength="3000">${esc(x.note)}</textarea></label>`:''}${alt?.files?.length||x.files?.length?anh(x):'<p class="soft">Infos und Papiere dazu legst du unter „Akte“ ab.</p>'}
   ${n?`<p class="soft">${alt.weg?'Liegt im Archiv, mit allem, was dazu eingetragen ist.':`Dazu gibt es ${n===1?'einen Eintrag':n+' Einträge'}. Habt ihr es nicht mehr, tippt auf „Ins Archiv“: Alles bleibt erhalten, taucht aber nicht mehr in den Übersichten auf, und es wird nicht mehr erinnert.`}</p>`:''}
-  <p class="err" id="ferr" role="alert"></p><div class="row">${alt?(n||alt.weg?`<button type="button" class="btn" data-a="aweg">${alt.weg?'Aus dem Archiv holen':'Ins Archiv'}</button>`:'<button type="button" class="btn d" data-a="del">Löschen</button>'):''}<button type="button" class="btn" data-a="zu">Abbrechen</button><button class="btn p">Speichern</button></div></form>`;
+  <p class="err" id="ferr" role="alert"></p><div class="row">${alt?(n||alt.weg?`<button type="button" class="btn" data-a="aweg">${alt.weg?'Aus dem Archiv holen':'Ins Archiv'}</button>`:'<button type="button" class="btn d" data-a="del">Löschen</button>'):''}<button type="button" class="btn" data-a="zu">Abbrechen</button><button class="btn p">Speichern</button></div>${n?'<button type="button" class="btn d" data-a="alles" style="margin-top:12px">Mit allen Einträgen löschen</button>':''}</form>`;
   if(!D.open)D.showModal()}
+/* Auto oder Bereich samt allem, was dazugehört, löschen: erst zeigen, was verschwindet */
+const dazu=x=>[...X,...V].filter(q=>auto(q.obj)?.id===x.id);
+function lform(x){const l=dazu(x),z=(f,e,m)=>{const n=l.filter(f).length;return n?`<li>${n} ${n===1?e:m}</li>`:''},vk=l.filter(q=>q.kind==='vertrag'||q.kind==='kosten'),d=new Set([...l,x].flatMap(q=>q.files||[]).map(q=>q.id)).size;
+  D.innerHTML=`<form id="lf" novalidate><h2>${esc(x.name)} löschen?</h2><p>Das wird mit gelöscht:</p><ul style="margin:0;padding-left:22px;line-height:1.7">${z(q=>q.zst,'Zählerstand','Zählerstände')}${z(q=>q.akte,'Info in der Akte','Infos in der Akte')}${z(q=>q.area&&!q.zst&&!q.akte,'Eintrag im Verlauf','Einträge im Verlauf')}${z(q=>q.kind&&!vk.includes(q),'Frist','Fristen')}${vk.map(q=>`<li>${q.kind==='vertrag'?'Vertrag':'Zahlung'}: ${esc(q.title)}</li>`).join('')}${d?`<li>${d===1?'1 Foto oder Dokument':d+' Fotos und Dokumente'}, in Google Drive im Papierkorb</li>`:''}</ul>
+  <p class="soft">Auch Archiviertes gehört dazu. Direkt danach kannst du es einmal mit „Rückgängig“ zurückholen, später nicht mehr.</p><p class="err" id="ferr" role="alert"></p>
+  <div class="row"><button type="button" class="btn" data-a="zu">Abbrechen</button><button type="button" class="btn d" data-a="allesja">Alles löschen</button></div></form>`;D.scrollTop=0}
+async function allesWeg(x){if(!db||!bereit)return $('ferr').textContent='Löschen geht gerade nicht.';const b=D.querySelector('[data-a=allesja]'),l=[...dazu(x),x],weg=[];b.disabled=true;b.textContent='Wird gelöscht …';
+  /* Der Bereich selbst zuletzt, damit bei einem Abbruch nichts ohne Zuordnung bleibt */
+  try{for(const q of l){await db.doc(ort(q)).delete();weg.push(q)}}catch{}
+  const ganz=weg.length===l.length;if(ganz&&au===x.id)au='';D.close();if(!weg.length)return toast('Löschen hat nicht geklappt.');
+  const t=putz(weg.flatMap(q=>q.files||[]));toast(ganz?`${x.name} gelöscht`:`Nur ${weg.length} von ${l.length} gelöscht. Versuche es noch einmal.`,async()=>{clearTimeout(t);try{for(const q of[...weg].reverse())await db.doc(ort(q)).set(roh(q));toast('Alles wieder da')}catch{toast('Nicht alles konnte zurückgeholt werden.')}})}
 /* Bereiche anpassen: Reihenfolge und Namen */
 let BE=null;
 const blies=()=>{BE.tab=$('b-tab').value.trim();BE.l.forEach((q,i)=>q.name=$('b-'+i).value.trim())};
@@ -545,6 +556,7 @@ const x=[...X,...V,...A,...M].find(q=>q.id===E?.id);
   if(a==='mneu')return meform({typ:'muell',id:'m'+Date.now().toString(36),weeks:2});if(a==='mzur')return mform();if(a==='mics')return speichern('Muell',muellEv());if(a==='del'&&x.typ==='muell')return weg(x).then(mform);
   if(a==='aweg'){D.close();const l=x.weg?[]:X.filter(q=>(q.kind==='vertrag'||q.kind==='kosten')&&auto(q.obj)?.id===x.id&&aktiv(q)).map(q=>q.title);if(!x.weg&&au===x.id)au='';arc=false;
     sichern({...x,weg:!x.weg},x.weg?'Wieder da':'Im Archiv'+(l.length?`. Läuft noch: ${l.join(', ')}`:''),x)}
+  if(a==='alles')return lform(x);if(a==='allesja')return allesWeg(x);
   if(a==='arch'){D.close();sichern({...x,arch:!x.arch},x.arch?'Wieder da':'Im Archiv',x)}
   if(a==='b1'||a==='b2'){const i=+e.target.closest('[data-i]').dataset.i,j=i+(a==='b1'?-1:1);blies();if(BE.l[j]){[BE.l[i],BE.l[j]]=[BE.l[j],BE.l[i]];bform();D.querySelector(`[data-i="${j}"][data-a=${a}]:not(:disabled)`)?.focus()}return}
   if(a==='bwohn')return bsich().then(ok=>ok&&wohn());
