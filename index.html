@@ -635,9 +635,10 @@ function kSoll(){const m=new Map(),g=n=>{const id=n==='-'?'':KZ.ids[n];if(!id)re
     /* Google erinnert höchstens 4 Wochen vorher, längere Vorläufe bekommen einen eigenen Termin */
     dazu(o,`${x.id}|${iso(f.d)}|0${ab}`,ganz(f.d,`${f.was}: ${n}`,l.filter(t=>t>0&&t<=28).slice(0,5).map(t=>t*1440-540),geld));
     for(const t of l)if(t>28&&addD(f.d,-t)>=h)dazu(o,`${x.id}|${iso(f.d)}|${t}`,ganz(addD(f.d,-t),`Noch ${t} Tage: ${f.was}: ${n}`,[900],geld))}
-  const o=M.length&&g(kMuell());if(o){/* Quartal dazu: So wachsen die Mülltermine von selbst nach */o.q.push(Math.floor(h.getMonth()/3),M.map(q=>[q.name,q.dates||0,q.start||0,q.weeks||0,...(q.still?[q.still]:[])]));const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Berlin',ab=new Map();
-    for(const q of M)if(!q.still)for(const d of abholung(q)){const a=addD(d,-1);if(a>=h){const k=iso(a);ab.has(k)||ab.set(k,[]);ab.get(k).push(q.name)}}
-    for(const[d,l]of ab)dazu(o,`muell|${d}`,{summary:`${[...new Set(l)].join(', ')} rausstellen`,description:'Aus dem Bürozettel',start:{dateTime:d+'T19:00:00',timeZone:tz},end:{dateTime:d+'T19:15:00',timeZone:tz},transparency:'transparent',reminders:{useDefault:false,overrides:[{method:'popup',minutes:0}]}})
+  const o=M.length&&g(kMuell());if(o){/* Quartal dazu: So wachsen die Mülltermine von selbst nach */o.q.push('tag',Math.floor(h.getMonth()/3),M.map(q=>[q.name,q.dates||0,q.start||0,q.weeks||0,...(q.still?[q.still]:[])]));const ab=new Map();
+    /* Ganztägig am Abholtag. 300 Minuten vor Mitternacht sind 19 Uhr am Vorabend */
+    for(const q of M)if(!q.still)for(const d of abholung(q)){if(d>=h){const k=iso(d);ab.has(k)||ab.set(k,[]);ab.get(k).push(q.name)}}
+    for(const[d,l]of ab)dazu(o,`muell|${d}`,ganz(pd(d),'Müll: '+[...new Set(l)].join(', '),[300]));
     /* still: true = Eintrag am Abholtag ohne Erinnerung, 'app' = gar nicht im Kalender */
     const tg=new Map();for(const q of M)if(q.still===true)for(const d of abholung(q)){const k=iso(d);tg.has(k)||tg.set(k,[]);tg.get(k).push(q.name)}
     for(const[d,l]of tg)dazu(o,`muelltag|${d}`,ganz(pd(d),'Müll: '+[...new Set(l)].join(', '),[]))}
@@ -669,8 +670,8 @@ function kzu(){if(KB.bereit()){if(KL)return kzuEcht();return KB.liste().then(l=>
   ${P.map(p=>f(p.id,'Einträge von '+p.name,kWer(p.id))).join('')}${f('g','Gemeinsame Einträge',kWer('g'))}${f('muell','Müllabholung',kMuell())}<datalist id="kl">${kNamen().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
   <label>Weitere Kalender, mit Komma getrennt<input name="mehr" id="k-mehr" maxlength="200" value="${esc(KZ.mehr.join(', '))}" placeholder="z. B. Autos, Gesundheit"></label><p class="soft">Einzelne Einträge kannst du beim Bearbeiten in einen anderen Kalender legen.</p>
   <p class="err" id="ferr" role="alert"></p><div class="row"><button type="button" class="btn" data-a="kdlg">Zurück</button><button class="btn p">Speichern</button></div></form>`;if(!D.open)D.showModal()}
-function muellEv(){const h=heute(),l=M.filter(m=>!m.still).flatMap(m=>abholung(m).map(d=>({m,d,a:addD(d,-1)}))).filter(o=>o.a>=h),c=s=>String(s).replace(/[\\;,]/g,q=>'\\'+q),t=d=>iso(d).replace(/-/g,''),st=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
-  return l.flatMap(o=>['BEGIN:VEVENT',`UID:${o.m.id}-${t(o.d)}@buerozettel`,'DTSTAMP:'+st,`DTSTART:${t(o.a)}T190000`,`DTEND:${t(o.a)}T191500`,'SUMMARY:'+c(o.m.name+' rausstellen'),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+c(o.m.name+' rausstellen'),'TRIGGER:PT0M','END:VALARM','END:VEVENT'])}
+function muellEv(){const h=heute(),l=M.filter(m=>!m.still).flatMap(m=>abholung(m).map(d=>({m,d}))).filter(o=>o.d>=h),c=s=>String(s).replace(/[\\;,]/g,q=>'\\'+q),t=d=>iso(d).replace(/-/g,''),st=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
+  return l.flatMap(o=>['BEGIN:VEVENT',`UID:${o.m.id}-${t(o.d)}@buerozettel`,'DTSTAMP:'+st,`DTSTART;VALUE=DATE:${t(o.d)}`,`DTEND;VALUE=DATE:${t(addD(o.d,1))}`,'TRANSP:TRANSPARENT','SUMMARY:'+c('Müll: '+o.m.name),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+c(o.m.name+' rausstellen'),'TRIGGER:-PT5H','END:VALARM','END:VEVENT'])}
 /* ---------- Import: Format steht in der README ---------- */
 let IM=null,VD=false;
 /* ---------- Export ---------- */

@@ -36,7 +36,7 @@ Einstellungen → Daten importieren. Der Text ist JSON, alle Listen sind freiwil
 - `date` ist bei Verträgen das Laufzeitende, bei Kosten die nächste Abbuchung. Verträge können die nächste Abbuchung zusätzlich in `pay` haben.
 - `cat`: Wohnen, Energie, Versicherung, Internet und Handy, Auto, Mobilität, Abos, Unterhaltung, Sport und Verein, Kontoführung, Sparen, Sonstiges.
 - `area` im Verlauf: geraet oder gesund.
-- Tonnen mit `"still": true` stehen am Abholtag ohne Erinnerung im Kalender, mit `"still": "app"` nur in der App. Ohne Angabe wird am Vorabend erinnert.
+- Tonnen mit `"still": true` stehen am Abholtag ohne Erinnerung im Kalender, mit `"still": "app"` nur in der App. Ohne Angabe stehen sie ebenfalls am Abholtag, mit Erinnerung am Vorabend um 19 Uhr.
 - Zählerstände stehen im `verlauf` mit `area: "geraet"`, `title` (z. B. Strom), `date`, `stand` (Zahl) und freiwillig `einheit` (kWh, m³ …) und `nr` (Zählernummer).
 - `autos` mit `"bereich": true` legt einen eigenen Bereich an, zum Beispiel Wohnung.
 - Jeder Eintrag in `eintraege` und `verlauf` kann `anhang` haben: `[{ "name", "typ": "image/jpeg", "daten": Base64 }]`. Die Dateien kommen beim Übernehmen in Google Drive.
