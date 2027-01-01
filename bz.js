@@ -170,11 +170,14 @@ window.BZ = (() => {
   DV.beimTrennen = () => ordner.clear();
   const json = d => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
   /* Ordner werden an einem unsichtbaren Kennzeichen erkannt, nicht am Namen: Umbenennen und Verschieben in Drive schadet nicht */
-  async function ordnerId([key, name], eltern) {
+  async function ordnerDa(key) {
     if (ordner.has(key)) return ordner.get(key);
     const q = `mimeType='${ORDNER}' and trashed=false and 'me' in owners and appProperties has { key='bz' and value='${key.replace(/[\\']/g, '')}' }`;
-    const l = (await (await ruf('drive/v3/files?' + new URLSearchParams({ q, fields: 'files(id)', orderBy: 'createdTime', pageSize: '1' }))).json()).files;
-    const id = l?.[0]?.id || (await (await ruf('drive/v3/files?fields=id', json({ name, mimeType: ORDNER, appProperties: { bz: key }, ...(eltern && { parents: [eltern] }) }))).json()).id;
+    const id = (await (await ruf('drive/v3/files?' + new URLSearchParams({ q, fields: 'files(id)', orderBy: 'createdTime', pageSize: '1' }))).json()).files?.[0]?.id;
+    if (id) ordner.set(key, id); return id;
+  }
+  async function ordnerId([key, name], eltern) {
+    const id = await ordnerDa(key) || (await (await ruf('drive/v3/files?fields=id', json({ name, mimeType: ORDNER, appProperties: { bz: key }, ...(eltern && { parents: [eltern] }) }))).json()).id;
     ordner.set(key, id); return id;
   }
   /* pfad: [[Kennzeichen, Name], ...] unterhalb von „Bürozettel“ */
@@ -189,6 +192,27 @@ window.BZ = (() => {
     let id; try { id = await los() } catch (e) { if (e.code !== 'google-404') throw e; ordner.clear(); id = await los() }
     const f = { id, name, von: DV.mail, fuer: [] }; f.fuer = await teilen(f); return f;
   }
+  /* Einen Ordner (Kennzeichen) oder eine Datei (id) an eine andere Stelle unter „Bürozettel“ legen. Was es hier nicht gibt, bleibt unberührt */
+  async function verschieben({ ordner: key, datei }, weg) {
+    try {
+      const id = key ? await ordnerDa(key) : datei; if (!id) return;
+      const url = 'drive/v3/files/' + encodeURIComponent(id);
+      let d; try { d = await (await ruf(url + '?fields=parents,trashed')).json() } catch (e) { if (e.code === 'google-404') { ordner.delete(key); return } throw e }
+      if (d.trashed || !d.parents?.length) return;
+      let e = null; for (const o of [['wurzel', 'Bürozettel'], ...weg]) e = await ordnerId(o, e);
+      if (!d.parents.includes(e)) await ruf(url + '?' + new URLSearchParams({ addParents: e, removeParents: d.parents.join(','), fields: 'id' }), { ...json({}), method: 'PATCH' });
+    } catch (e) { if (e.code === 'google-404') ordner.clear(); throw e }
+  }
+  /* Ordner in den Papierkorb, wenn die App darin nichts mehr sieht. Selbst hineingelegte Dateien kann sie wegen drive.file nicht sehen */
+  async function ordnerWeg(key) {
+    const id = await ordnerDa(key); if (!id) return;
+    /* Gerade Gelöschtes kann in der Liste noch kurz auftauchen */
+    for (let n = 0; n < 3; n++) {
+      if (n) await warte(4000);
+      const l = (await (await ruf('drive/v3/files?' + new URLSearchParams({ q: `'${id}' in parents and trashed=false`, fields: 'files(id)', pageSize: '1' }))).json()).files;
+      if (!l?.length) { await drive.delete(id); ordner.delete(key); return }
+    }
+  }
   /* Für alle freigeben, die sich in der App angemeldet haben. Ergebnis: wer die Datei öffnen kann */
   async function teilen(f) {
     const da = [...(f.fuer || [])];
@@ -197,7 +221,7 @@ window.BZ = (() => {
   }
   const fehlt = f => f.von && DV.bereit() && f.von === DV.mail && konten.some(m => m !== f.von && !f.fuer?.includes(m));
   const drive = {
-    bereit: DV.bereit, verbinden: DV.verbinden, trennen: DV.trennen, loesen: DV.loesen, dauer: !!SERVER, get fest() { return DV.fest }, teilen, fehlt, upload: hochladen, get mail() { return DV.mail },
+    bereit: DV.bereit, verbinden: DV.verbinden, trennen: DV.trennen, loesen: DV.loesen, dauer: !!SERVER, get fest() { return DV.fest }, teilen, fehlt, upload: hochladen, verschieben, ordnerWeg, get mail() { return DV.mail },
     /* In den Papierkorb, nicht endgültig */
     delete: id => ruf('drive/v3/files/' + encodeURIComponent(id), { ...json({ trashed: true }), method: 'PATCH' }),
     link: id => `https://drive.google.com/file/d/${encodeURIComponent(id)}/view` + (user?.email ? '?authuser=' + encodeURIComponent(user.email) : '')

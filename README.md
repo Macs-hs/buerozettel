@@ -9,7 +9,7 @@ Private Haushalts-App für Fristen, Verträge, Fixkosten, Autos, Gesundheit und 
 - `sw.js`, `manifest.webmanifest`: Installation und Start ohne Netz
 - `firestore.rules`: Vorlage für die Zugriffsregeln, ohne echte Adressen
 
-Anhänge liegen im Google Drive der Person, die sie hochlädt. Die App sieht dort nur Dateien, die sie selbst angelegt hat.
+Anhänge liegen im Google Drive der Person, die sie hochlädt. Die App sieht dort nur Dateien, die sie selbst angelegt hat. Was in der App ins Archiv kommt, verschiebt sie nach „Bürozettel/Archiv“ und beim Zurückholen wieder zurück (`ordnen` in `index.html`).
 
 Fristen überträgt die App in Google Kalender, solange sie offen und verbunden ist. Sie ändert dort nur Termine, die sie selbst angelegt hat. Monatliche und vierwöchentliche Abbuchungen bleiben in der App, außer beim Eintrag steht „Kalendereintrag“ auf Ja.
 
@@ -47,3 +47,5 @@ Einstellungen → Daten importieren. Der Text ist JSON, alle Listen sind freiwil
 ## Export
 
 Einstellungen → Import und Export. „Sicherung“ ist eine JSON-Datei mit allen Daten, die sich über den Import wieder einlesen lässt: Es wird nur angelegt, was fehlt. PDF und Excel baut `export.js` im Browser. Für PDF liegen in `lib/` jsPDF und jsPDF-AutoTable (MIT-Lizenz). Anhänge bleiben in Google Drive.
+
+`import-skill.md` ist die Vorlage für den Import-Skill. Die App setzt beim Speichern oder Kopieren die Namen ein. Ändert sich das Importformat, diese Datei mit anpassen.

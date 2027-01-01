@@ -64,5 +64,5 @@
     const n = d.getNumberOfPages(); for (let i = 1; i <= n; i++) { d.setPage(i); d.setFont('helvetica', 'normal').setFontSize(8).setTextColor(93, 97, 100).text(`Seite ${i} von ${n}`, B - R, H - 8, { align: 'right' }) }
     return d.output('blob');
   }
-  window.BZX = { xlsx, pdf };
+  window.BZX = { xlsx, pdf, zip };
 })();
