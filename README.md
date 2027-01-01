@@ -37,6 +37,7 @@ Einstellungen → Daten importieren. Der Text ist JSON, alle Listen sind freiwil
 - `cat`: Wohnen, Energie, Versicherung, Internet und Handy, Auto, Mobilität, Abos, Unterhaltung, Sport und Verein, Kontoführung, Sparen, Sonstiges.
 - `area` im Verlauf: geraet oder gesund.
 - Tonnen mit `"still": true` stehen am Abholtag ohne Erinnerung im Kalender, mit `"still": "app"` nur in der App. Ohne Angabe wird am Vorabend erinnert.
+- Zählerstände stehen im `verlauf` mit `area: "geraet"`, `title` (z. B. Strom), `date`, `stand` (Zahl) und freiwillig `einheit` (kWh, m³ …) und `nr` (Zählernummer).
 - Einträge können in `link` die Adresse des Kundenbereichs haben.
 - Autos und alle Einträge können `note` haben. Mit `"vorschlag": true` ist eine Zeile in der Vorschau erst einmal nicht angehakt.
 - Einträge im `verlauf` mit `"akte": true` sind dauerhafte Infos und brauchen kein Datum, nur `title` und `note`.
