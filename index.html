@@ -162,11 +162,11 @@ let zu=false;try{zu=localStorage['bz-zu']==='1'}catch{}
 const eur=n=>zu?'•••••':eurE(n),GELD=/\d[\d.,]*\s?(?:€|euro|eur|cent|ct)(?![a-zäöüß])/gi,ohneB=t=>zu?String(t??'').replace(GELD,'•••••'):t;
 const eurE=n=>n.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 /* ---------- Zustand ---------- */
-const K={vertrag:['Verträge','Vertrag','M6 3h9l4 4v14H6zM9 12h7M9 16h5'],kosten:['Kosten','Fixkosten','M17 6.5A7 7 0 1 0 17 17.500M4 10.500h9M4 14h8'],geraet:['Auto, Haus','Auto, Gerät oder Haus','M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2'],gesund:['Gesundheit','Impfung oder Vorsorge','M12 20s-8-4.800-8-10.500A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.500C20 15.200 12 20 12 20z']};
+const K={vertrag:['Verträge','Vertrag','M6 3h9l4 4v14H6zM9 12h7M9 16h5'],kosten:['Kosten','Fixkosten','M17 6.5A7 7 0 1 0 17 17.500M4 10.500h9M4 14h8'],geraet:['Haus, Auto','Auto, Gerät oder Haus','M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2'],gesund:['Gesundheit','Impfung oder Vorsorge','M12 20s-8-4.800-8-10.500A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.500C20 15.200 12 20 12 20z']};
 const ic=p=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
 const KAT=['Wohnen','Energie','Versicherung','Internet und Handy','Auto','Mobilität','Abos','Unterhaltung','Sport und Verein','Kontoführung','Sparen','Sonstiges'],EV={28:'alle 4 Wochen',1:'pro Monat',3:'pro Quartal',6:'pro Halbjahr',12:'pro Jahr'};
 const AS=BZ.drive,KB=BZ.kalender;let db=null,V=[],sub='fristen',KZ={wer:{},mehr:[],ids:{},bei:{}},M=[],A=[],au='',X=[],P=[{id:'a',name:'Ich',zahlt:true},{id:'b',name:'Meine Frau',zahlt:true}],PE=[],tab='start',F=[],mon=null,bereit=false,tt,AN={folge:[],haus:'',tab:''},arc=false,kat='';
-/* Eigene Reihenfolge und Namen unter „Auto, Haus“. Was dort noch nicht einsortiert ist, kommt vor die Sammelgruppe 'h' */
+/* Eigene Reihenfolge und Namen unter „Haus, Auto“. Was dort noch nicht einsortiert ist, kommt vor die Sammelgruppe 'h' */
 const hausN=(std='Haus und Geräte')=>AN.haus||std;
 const reihe=()=>{const da=A.filter(a=>!a.weg).sort((p,q)=>p.name.localeCompare(q.name,'de')).map(a=>a.id),l=AN.folge.filter(i=>i==='h'||da.includes(i)),n=da.filter(i=>!l.includes(i));if(!l.includes('h'))return[...l,...n,'h'];if(l.at(-1)==='h')l.splice(-1,0,...n);else l.push(...n);return l};
 /* Archiv: Verkauftes nimmt seine ganze Doku mit, sonst zählt das Kennzeichen „arch“ oder dass etwas erledigt oder beendet ist */
@@ -270,10 +270,10 @@ function zeig(){
   const lw=leute().map(l=>l[0]);F=F.filter(w=>lw.includes(w));if(F.length===lw.length)F=[];
   for(const x of[...X,...V])if((x.kind||x.area)==='geraet'){const a=auto(x.obj);if(a)x.who=a.who||'g'}
   X.forEach(uebernimm);
-  if(au&&au!=='h'&&!A.some(a=>a.id===au))au='';K.geraet[0]=AN.tab||'Auto, Haus';
+  if(au&&au!=='h'&&!A.some(a=>a.id===au))au='';K.geraet[0]=AN.tab||'Haus, Auto';
   if(sub==='zaehler'&&!kannZ())sub='fristen';
   const ag=tab==='geraet',fil=X.filter(x=>K[x.kind]&&(ag?passt(x)&&(x.kind==='geraet'||(au&&au!=='h')):!F.length||F.includes(x.who)));
-  $('titel').textContent=tab==='start'?'Was steht an?':tab==='geraet'?AN.tab||'Auto, Haus und Geräte':tab==='kosten'?'Fixkosten':K[tab][0];
+  $('titel').textContent=tab==='start'?'Was steht an?':tab==='geraet'?AN.tab||'Haus, Auto und Geräte':tab==='kosten'?'Fixkosten':K[tab][0];
   $('fil').setAttribute('aria-label',ag?'Nach Auto filtern':'Nach Person filtern');
   const ak=`<button data-ar aria-pressed="${arc}">Archiv</button>`;$('fil').innerHTML=ag?[['','Alle'],...reihe().map(i=>[i,i==='h'?hausN('Haus, Geräte'):oname(i)]),...A.filter(a=>a.weg&&a.id===au).map(a=>[a.id,a.name])].map(([w,t])=>`<button data-u="${esc(w)}" aria-pressed="${!arc&&au===w}">${esc(t)}</button>`).join('')+(A.length?'':'<button data-neu>+ Auto</button>'):[['','Alle'],...leute()].map(([w,t])=>`<button data-w="${esc(w)}" aria-pressed="${!arc&&(w?F.includes(w):!F.length)}">${esc(t)}</button>`).join('')+ak;
   $('fil2').hidden=!ag;$('fil2').innerHTML=ag?ak.replace('<button','<button class="btn"')+'<button class="btn" data-anp>Anpassen</button>':'';
@@ -368,7 +368,7 @@ let BE=null;
 const blies=()=>{BE.tab=$('b-tab').value.trim();BE.l.forEach((q,i)=>q.name=$('b-'+i).value.trim())};
 function bform(neu){E=null;if(neu)BE={tab:AN.tab,l:reihe().map(i=>({id:i,name:i==='h'?hausN('Haus, Geräte'):oname(i)}))};
   const kn=(i,a,t,p,aus)=>`<button type="button" class="btn" data-a="${a}" data-i="${i}" aria-label="${t}" ${aus?'disabled':''}>${ic(p)}</button>`;
-  D.innerHTML=`<form id="bf" novalidate><h2>Bereiche anpassen</h2><label>Name dieser Seite<input id="b-tab" maxlength="16" value="${esc(BE.tab)}" placeholder="Auto, Haus"></label>
+  D.innerHTML=`<form id="bf" novalidate><h2>Bereiche anpassen</h2><label>Name dieser Seite<input id="b-tab" maxlength="16" value="${esc(BE.tab)}" placeholder="Haus, Auto"></label>
   <div><h3>Reihenfolge und Namen</h3>${BE.l.map((q,i)=>`<div class="bz"><label><input id="b-${i}" maxlength="30" value="${esc(q.name)}" aria-label="Name"></label>${kn(i,'b1',q.name+' nach oben','M12 19V5M6 11l6-6 6 6',!i)}${kn(i,'b2',q.name+' nach unten','M12 5v14M6 13l6 6 6-6',i===BE.l.length-1)}</div>`).join('')}</div>
   <div class="row"><button type="button" class="btn" data-a="bauto">+ Auto</button><button type="button" class="btn" data-a="bding">+ Eigener Bereich</button>${A.some(a=>a.art==='ding'&&/wohnung/i.test(a.name))?'':'<button type="button" class="btn" data-a="bwohn">+ Wohnung</button>'}</div>
   <p class="soft">Eigene Bereiche sind zum Beispiel Wohnung, Waschmaschine oder Garten. Zählerstände trägst du unter „Zähler“ ein. Unter „${esc(hausN('Haus, Geräte'))}“ steht alles, was zu keinem davon gehört.</p>
@@ -677,7 +677,7 @@ function blaetter(was,mitA){const o=[],T=(t,b)=>[t,'text',b],G=(t,b=12)=>[t,'gel
   const doku=(k,n1,n2,n3,wo)=>{neu(n1,[T('Bezeichnung',26),...(wo?[T('Gehört zu',18)]:[]),T('Für wen',13),DT('Fällig'),T('Wiederholt sich',15),T('Notiz',40),...S],X.filter(x=>x.kind===k&&ok(x)).sort((p,q)=>String(p.date).localeCompare(q.date)).map(x=>[x.title,...(wo?[oname(x.obj)]:[]),wer(x.who),dt(x.date),+x.repeat?dauerN(+x.repeat):'',x.note||'',...s1(st(x))]));
     neu(n2,[DT('Datum'),...(wo?[T('Gehört zu',18)]:[]),T(wo?'Arbeit':'Arzt oder Anlass',26),...(wo?[]:[T('Für wen',13)]),['Kilometer','zahl',12],T(wo?'Werkstatt':'Praxis',18),G('Kosten'),T(wo?'Notiz':'Ergebnis',40)],V.filter(v=>v.area===k&&!v.akte&&!v.zst&&ok(v)).sort((p,q)=>String(q.date).localeCompare(p.date)).map(v=>[dt(v.date),...(wo?[oname(v.obj)]:[]),v.title,...(wo?[]:[wer(v.who)]),+v.km||'',v.provider||'',+v.amount||'',v.note||'']));
     neu(n3,[T(wo?'Gehört zu':'Für wen',18),T('Thema',22),T('Info',60),T('Dokumente',30)],V.filter(v=>v.area===k&&v.akte&&ok(v)).sort(na).map(v=>[wo?oname(v.obj)||hausN():wer(v.who),v.title,v.note||'',(v.files||[]).map(q=>q.name).join('\n')]))};
-  if(was.includes('a')){neu('Autos und Bereiche',[T('Name',22),T('Kennzeichen',14),DT('Erstzulassung'),['Kilometer','zahl',12],T('Wem gehört es',14),T('Notiz',40),...S],A.filter(a=>mitA||!a.weg).map(a=>{const km=Math.max(+a.km||0,...V.filter(v=>auto(v.obj)?.id===a.id).map(v=>+v.km||0));return[a.name,a.plate||'',dt(a.ez),km||'',wer(a.who),a.note||'',...s1(a.weg?'Archiv':'aktiv')]}));doku('geraet','Auto, Haus Fristen','Auto, Haus Verlauf','Auto, Haus Akte',true);
+  if(was.includes('a')){neu('Autos und Bereiche',[T('Name',22),T('Kennzeichen',14),DT('Erstzulassung'),['Kilometer','zahl',12],T('Wem gehört es',14),T('Notiz',40),...S],A.filter(a=>mitA||!a.weg).map(a=>{const km=Math.max(+a.km||0,...V.filter(v=>auto(v.obj)?.id===a.id).map(v=>+v.km||0));return[a.name,a.plate||'',dt(a.ez),km||'',wer(a.who),a.note||'',...s1(a.weg?'Archiv':'aktiv')]}));doku('geraet','Haus, Auto Fristen','Haus, Auto Verlauf','Haus, Auto Akte',true);
     neu('Zählerstände',[T('Wo',18),T('Zähler',18),DT('Abgelesen'),['Stand','mess',14],T('Einheit',10),['Verbrauch','mess',14],T('Zählernummer',20),T('Notiz',30)],V.filter(v=>v.zst&&ok(v)).sort((p,q)=>zKey(p).localeCompare(zKey(q))||p.date.localeCompare(q.date)).map(v=>{const w=zReihe(v),d=zDiff(w[w.findIndex(q=>q.id===v.id)-1],v);return[oname(v.obj)||hausN(),v.title,dt(v.date),v.stand,v.eh||'',d&&!d.neu?d.n:'',v.nr||'',v.note||'']}))}
   if(was.includes('g'))doku('gesund','Gesundheit Termine','Gesundheit Verlauf','Gesundheit Akte',false);
   if(was.includes('m'))neu('Müll',[DT('Abholung',14),T('Tonne',30)],M.flatMap(m=>abholung(m).map(d=>[d,m.name])).sort((p,q)=>p[0]-q[0]));
